@@ -52,7 +52,6 @@ const INSTRUMENT = "var(--font-instrument-serif), Georgia, serif";
 
 // New font tokens (declared in app/layout.tsx).
 const MARTIAN_MONO = "var(--font-martian-mono), ui-monospace, monospace";
-const MRS_SAINT_DELAFIELD = "var(--font-mrs-saint-delafield), cursive, sans-serif";
 const MONTSERRAT = "var(--font-montserrat), ui-sans-serif, system-ui, sans-serif";
 const PLAYFAIR = "var(--font-playfair-display), Georgia, serif";
 

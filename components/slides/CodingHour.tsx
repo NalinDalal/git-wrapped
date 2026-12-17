@@ -154,7 +154,7 @@ export default function CodingHour({ stats }: { stats: GitHubStats }) {
                 </motion.div>
 
                 <p className="font-mono text-[10px] text-w-muted mt-4">
-                    Based on {sampleSize.toLocaleString()} public commit{sampleSize === 1 ? "" : "s"} from GitHub
+                    Based on a sample of {sampleSize.toLocaleString()} public commit{sampleSize === 1 ? "" : "s"} from GitHub (not every commit)
                 </p>
             </motion.div>
         </div>

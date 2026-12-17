@@ -23,7 +23,7 @@ const RATE_LIMIT_MAX = 10;
 // hammer the GitHub search API (which has a strict secondary rate limit).
 const STATS_CACHE_TTL = 10 * 60_000;
 const STATS_CACHE_MAX = 500;
-const STATS_VERSION = 3;
+const STATS_VERSION = 4;
 const statsCache = new Map<string, { data: GitHubStats; expires: number }>();
 
 function checkRateLimit(ip: string): boolean {
@@ -42,17 +42,17 @@ function checkRateLimit(ip: string): boolean {
 }
 
 /**
- * Determines the user's commit rank based on their total number of contributions
- * These thresholds are approximations based on general GitHub activity patterns
+ * Assigns a fun tier label based on total contributions.
+ * This is an estimate/interpretation (not a measured GitHub population percentile).
  */
 function getCommitRank(totalCommits: number): { percentile: string; title: string; icon: WrappedIconName } {
-  if (totalCommits >= 5000) return { percentile: "Top 0.5%-1%", title: "The Legend", icon: "crown" };
-  if (totalCommits >= 2000) return { percentile: "Top 1%-3%", title: "The Elite", icon: "medal" };
-  if (totalCommits >= 1000) return { percentile: "Top 5%-10%", title: "The Specialist", icon: "target" };
-  if (totalCommits >= 500) return { percentile: "Top 10%-15%", title: "The Workhorse", icon: "dumbbell" };
-  if (totalCommits >= 200) return { percentile: "Top 25%-30%", title: "The Regular", icon: "zap" };
-  if (totalCommits >= 50) return { percentile: "Median 50%", title: "The Contributor", icon: "wrench" };
-  return { percentile: "Bottom 30%", title: "The Observer", icon: "telescope" };
+  if (totalCommits >= 5000) return { percentile: "5,000+ contributions", title: "The Legend", icon: "crown" };
+  if (totalCommits >= 2000) return { percentile: "2,000+ contributions", title: "The Elite", icon: "medal" };
+  if (totalCommits >= 1000) return { percentile: "1,000+ contributions", title: "The Specialist", icon: "target" };
+  if (totalCommits >= 500) return { percentile: "500+ contributions", title: "The Workhorse", icon: "dumbbell" };
+  if (totalCommits >= 200) return { percentile: "200+ contributions", title: "The Regular", icon: "zap" };
+  if (totalCommits >= 50) return { percentile: "50+ contributions", title: "The Contributor", icon: "wrench" };
+  return { percentile: "Under 50 contributions", title: "The Observer", icon: "telescope" };
 }
 
 // Constants for date formatting
@@ -408,7 +408,6 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     // Sum the filtered days so the headline total matches the wrapped year
     // (contributionCalendar.totalContributions includes wrap-around week days outside the year).
-    const calendarTotal = userData.contributionsCollection.contributionCalendar.totalContributions;
     const totalCommits = contributionDays.reduce(
       (sum, day) => sum + day.contributionCount,
       0,

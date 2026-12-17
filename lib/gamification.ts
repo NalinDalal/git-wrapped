@@ -75,11 +75,11 @@ export function calculateBadges(stats: GitHubStats): Badge[] {
             unlocked: stats.starsEarned > 0
         },
         {
-            id: "elite",
+            id: "milestone_2000",
             icon: "trophy",
-            title: "Top 1%",
-            description: "Reached the top 1% of contributors",
-            unlocked: stats.commitRank.includes("1%") || stats.commitRank.includes("0.5%")
+            title: "2,000+ Club",
+            description: "Logged 2,000+ contributions this year",
+            unlocked: (stats.totalCommits || 0) >= 2000
         }
     ];
 }

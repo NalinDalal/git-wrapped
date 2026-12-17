@@ -12,15 +12,43 @@ import { getTheme, resolveCopy } from "@/lib/themes";
 import ThemeProvider from "@/components/ThemeProvider";
 import ThemeBackdrop from "@/components/ThemeBackdrop";
 import WrappedIcon from "@/components/WrappedIcon";
+import MusicVisualizer from "@/components/MusicVisualizer";
+import ThemeCornerAccents from "@/components/ThemeCornerAccents";
 
 const SLIDE_DURATION = 5000;
 const SWIPE_THRESHOLD = 50;
-const AUDIO_TRACKS = [
-    { id: "off", label: "Off", src: "" },
-    { id: "ambient", label: "Ambient", src: "https://cdn.pixabay.com/download/audio/2022/03/15/audio_8cb749d484.mp3?filename=ambient-piano-amp-strings-10711.mp3" },
-    { id: "lofi", label: "Lo-fi", src: "https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3" },
-    { id: "cinematic", label: "Cinematic", src: "https://cdn.pixabay.com/download/audio/2022/10/25/audio_946bc0eb28.mp3?filename=cinematic-atmosphere-score-2-22136.mp3" },
-] as const;
+type AudioTrack = {
+    id: string;
+    label: string;
+    artist: string;
+    src: string;
+    /** Start point in seconds (skip intro/silence). */
+    start: number;
+    /** End point in seconds (loop back to start). */
+    end: number;
+    /** Fade-in seconds. */
+    fadeIn?: number;
+    /** Fade-out seconds. */
+    fadeOut?: number;
+};
+
+/**
+ * Curated catalog in required order. Only tracks whose assets exist/pass validation
+ * are exposed in the player (no placeholder/missing tracks shown).
+ */
+const AUDIO_CATALOG: AudioTrack[] = [
+    { id: "off", label: "Off", artist: "", src: "", start: 0, end: 0 },
+    { id: "thriller", label: "Thriller", artist: "Michael Jackson", src: "https://hipstrumentals.com/wp-content/uploads/2024/04/Michael-Jackson-Thriller-Instrumental-Prod.-By-Quincy-Jones.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
+    { id: "human-nature", label: "Human Nature", artist: "Michael Jackson", src: "/audio/human-nature.mp3", start: 0, end: 15, fadeIn: 0.3, fadeOut: 0.7 },
+    { id: "sign-of-the-times", label: "Sign of the Times", artist: "Harry Styles", src: "https://instrumentalfx.co/wp-content/upload/10/Harry-Styles-Sign-Of-The-Times-instrumentalfx.mp3", start: 0, end: 15, fadeIn: 0.3, fadeOut: 0.7 },
+    // Local licensed/cleared instrumental clips (place in public/audio/).
+    { id: "derezzed", label: "Derezzed", artist: "Daft Punk", src: "/audio/derezzed.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
+    { id: "seven-nation-army", label: "Seven Nation Army", artist: "The White Stripes", src: "/audio/seven-nation-army.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
+    { id: "mission-impossible", label: "Mission: Impossible Theme", artist: "Lalo Schifrin", src: "/audio/mission-impossible.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
+    { id: "also-sprach-zarathustra", label: "Also Sprach Zarathustra", artist: "Richard Strauss", src: "/audio/also-sprach-zarathustra.mp3", start: 0, end: 15, fadeIn: 0.3, fadeOut: 0.8 },
+    { id: "axel-f", label: "Axel F", artist: "Harold Faltermeyer", src: "/audio/axel-f.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
+    { id: "pink-panther", label: "The Pink Panther Theme", artist: "Henry Mancini", src: "/audio/pink-panther.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
+];
 
 export default function WrappedPage() {
     const router = useRouter();
@@ -29,9 +57,60 @@ export default function WrappedPage() {
     const [isPaused, setIsPaused] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
     const [copied, setCopied] = useState(false);
-    const [trackIndex, setTrackIndex] = useState(1); // default: Ambient
+    const [tracks, setTracks] = useState<AudioTrack[]>(AUDIO_CATALOG.filter((t) => t.id === "off"));
+    const [trackIndex, setTrackIndex] = useState(0); // 0 = Off until validated tracks load
+    const [audioError, setAudioError] = useState<string | null>(null);
+    const [isPlaying, setIsPlaying] = useState(false);
     const audioRef = useRef<HTMLAudioElement>(null);
-    const track = AUDIO_TRACKS[trackIndex];
+    const track = tracks[trackIndex] ?? tracks[0] ?? AUDIO_CATALOG[0];
+
+    // Validate catalog assets and expose only available tracks (no missing placeholders).
+    useEffect(() => {
+        let cancelled = false;
+        const canLoad = (src: string) => new Promise<boolean>((resolve) => {
+            const a = new Audio();
+            a.preload = "metadata";
+            const done = (ok: boolean) => {
+                a.onloadedmetadata = null;
+                a.onerror = null;
+                resolve(ok);
+            };
+            a.onloadedmetadata = () => done(true);
+            a.onerror = () => done(false);
+            a.src = src;
+        });
+
+        const validate = async () => {
+            const available: AudioTrack[] = [AUDIO_CATALOG[0]];
+            for (const t of AUDIO_CATALOG.slice(1)) {
+                try {
+                    if (t.src.startsWith("/")) {
+                        const res = await fetch(t.src, { method: "HEAD" });
+                        if (res.ok) available.push(t);
+                    } else {
+                        // Cross-origin: HEAD may be CORS-blocked; probe via audio metadata.
+                        const ok = await canLoad(t.src);
+                        if (ok) available.push(t);
+                    }
+                } catch {
+                    // unavailable: do not expose
+                }
+            }
+            if (cancelled) return;
+            setTracks(available);
+            setTrackIndex(0); // no autoplay
+        };
+        void validate();
+        return () => { cancelled = true; };
+    }, []);
+
+    const handleAudioError = () => {
+        const a = audioRef.current;
+        if (a) a.pause();
+        setIsPlaying(false);
+        setAudioError(`Could not play "${track.label}".`);
+        setTrackIndex(0); // recover to Off; do not silently skip
+    };
 
     const progressRef = useRef<HTMLDivElement>(null);
     const startTimeRef = useRef<number>(0);
@@ -57,7 +136,7 @@ export default function WrappedPage() {
                 config: JSON.parse(config),
             };
             // Invalidate stale payloads from older builds (missing real monthly contributions / old sampled data).
-            if (parsed.stats?.statsVersion !== 3 || !Array.isArray(parsed.stats?.monthlyContributions)) {
+            if (parsed.stats?.statsVersion !== 4 || !Array.isArray(parsed.stats?.monthlyContributions)) {
                 sessionStorage.removeItem("wrappedStats");
                 router.push("/");
                 return;
@@ -74,18 +153,70 @@ export default function WrappedPage() {
         if (data) startTimeRef.current = Date.now();
     }, [data]);
 
-    // Ambient audio (starts after the Play gesture; user can switch/mute).
+    // Audio: play a curated hook window (start/end) with fades; loops the window.
     useEffect(() => {
         const audio = audioRef.current;
         if (!audio) return;
-        audio.volume = 0.35;
+        const targetVolume = 0.35;
+        const fadeIn = track.fadeIn ?? 0.3;
+        const fadeOut = track.fadeOut ?? 0.7;
+
+        const applyWindow = () => {
+            const t = audio.currentTime;
+            const start = track.start ?? 0;
+            const end = track.end ?? 0;
+            if (end > start && t >= end) {
+                audio.currentTime = start;
+            }
+            const pos = audio.currentTime;
+            let vol = targetVolume;
+            if (end > start) {
+                if (pos < start + fadeIn) vol = targetVolume * Math.max(0, (pos - start) / Math.max(fadeIn, 0.01));
+                else if (pos > end - fadeOut) vol = targetVolume * Math.max(0, (end - pos) / Math.max(fadeOut, 0.01));
+            }
+            audio.volume = Math.min(1, Math.max(0, vol));
+        };
+
+        const onTime = () => applyWindow();
+        const onLoaded = () => {
+            try { audio.currentTime = track.start ?? 0; } catch { /* ignore */ }
+            applyWindow();
+        };
+        const onPlay = () => setIsPlaying(true);
+        const onPause = () => setIsPlaying(false);
+
+        audio.addEventListener("timeupdate", onTime);
+        audio.addEventListener("loadedmetadata", onLoaded);
+        audio.addEventListener("play", onPlay);
+        audio.addEventListener("pause", onPause);
+
         if (data && track.src) {
-            if (audio.src !== track.src) audio.src = track.src;
-            void audio.play().catch(() => { /* autoplay blocked; user can toggle */ });
+            setAudioError(null);
+            if (audio.getAttribute("data-track") !== track.id) {
+                audio.pause();
+                audio.src = track.src;
+                audio.setAttribute("data-track", track.id);
+                if (audio.readyState >= 1) onLoaded();
+            }
+            void audio.play().catch(() => {
+                // autoplay blocked; user can toggle
+                setIsPlaying(false);
+            });
         } else {
             audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
+            audio.removeAttribute("data-track");
+            setIsPlaying(false);
         }
-    }, [data, track.src]);
+
+        return () => {
+            audio.removeEventListener("timeupdate", onTime);
+            audio.removeEventListener("loadedmetadata", onLoaded);
+            audio.removeEventListener("play", onPlay);
+            audio.removeEventListener("pause", onPause);
+        };
+    }, [data, track]);
 
     // --- Navigation Logic ---
 
@@ -383,7 +514,7 @@ export default function WrappedPage() {
                         </button>
                     </motion.div>
                 </motion.div>
-                <audio ref={audioRef} loop preload="auto" />
+                <audio ref={audioRef} preload="auto" onError={handleAudioError} />
             </ThemeProvider>
         );
     }
@@ -400,7 +531,14 @@ export default function WrappedPage() {
             >
                 <ThemeBackdrop seed={data.stats.username || "git-wrapped"} />
             </motion.div>
+            <ThemeCornerAccents themeId={data.config.theme} />
             <main className="relative z-10 w-full h-full overflow-hidden">
+
+                {/* Upper-left ambient identity */}
+                <div className="absolute top-14 left-6 z-10 pointer-events-none hidden sm:block">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-w-muted/50">Git Wrapped</p>
+                    <p className="font-display text-sm text-w-fg/15 mt-1 tracking-wide">2026</p>
+                </div>
 
                 {/* Progress bars */}
                 <div className="absolute top-0 left-0 right-0 z-50 p-4 pt-6 flex gap-2 pointer-events-none">
@@ -426,19 +564,29 @@ export default function WrappedPage() {
                         <span className="font-mono text-xs font-bold text-w-fg uppercase tracking-wider">Paused</span>
                     </div>
 
-                    <div className="flex items-center gap-1 pointer-events-auto">
+                    <div className="flex items-center gap-2 pointer-events-auto">
+                        {track.src && track.src.startsWith("http") && (
+                            <span className="hidden md:inline font-mono text-[9px] text-w-muted/70 max-w-[220px] leading-tight text-right">
+                                Music for fun only, non-commercial. Rights holders: contact developer to remove.
+                            </span>
+                        )}
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
-                                setTrackIndex((i) => (i + 1) % AUDIO_TRACKS.length);
+                                setAudioError(null);
+                                setTrackIndex((i) => (i + 1) % Math.max(tracks.length, 1));
                             }}
                             className="flex items-center gap-1.5 px-2.5 py-2 text-w-muted hover:text-w-fg hover:bg-w-fg/10 rounded-full transition-colors cursor-pointer"
-                            aria-label={`Music: ${track.label}. Click to change.`}
-                            title={`Music: ${track.label}`}
+                            aria-label={`Music: ${track.label}. ${isPlaying ? "Playing" : "Stopped"}. Click to change.`}
+                            title={track.src ? `${track.label}${track.artist ? ` — ${track.artist}` : ""} (Instrumental)` : "Music off"}
                         >
                             {track.src ? <Volume2 className="w-4 h-4"/> : <VolumeX className="w-4 h-4"/>}
-                            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider">{track.label}</span>
+                            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider">
+                                {track.src ? `${track.label}${isPlaying ? "" : " (paused)"}` : "Off"}
+                            </span>
+                            {track.src && <span className="hidden lg:inline font-mono text-[9px] text-w-muted/70 tracking-wider">&middot; Instrumental</span>}
                         </button>
+                        {audioError && <span className="hidden md:inline font-mono text-[9px] text-red-400/80">{audioError}</span>}
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -483,8 +631,13 @@ export default function WrappedPage() {
                     </AnimatePresence>
                     {!reduceMotion && <TransitionFlash key={`flash-${currentSlideIndex}`} themeId={data.config.theme} />}
                 </div>
+
+                {/* Bottom-left: audio-reactive visualizer */}
+                <div className="absolute bottom-6 left-6 z-40 pointer-events-none hidden sm:block">
+                    <MusicVisualizer audioRef={audioRef} active={isPlaying && !!track.src} />
+                </div>
             </main>
-            <audio ref={audioRef} loop preload="auto" />
+            <audio ref={audioRef} preload="auto" onError={handleAudioError} />
         </ThemeProvider>
     );
 }

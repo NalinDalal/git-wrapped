@@ -4,7 +4,7 @@ import React from "react";
 import type { GitHubStats } from "@/types/github";
 import { getWrappedYear } from "@/wrapped.config";
 import { useTheme } from "@/components/ThemeProvider";
-import { deriveRarity, deriveSerial, percentileFromRank } from "@/lib/rankInfo";
+import { deriveRarity, deriveSerial } from "@/lib/rankInfo";
 
 /** 3D tilt rank card with foil sheen, serial/rarity, and per-theme frame. */
 export default function CommitRank({ stats }: { stats: GitHubStats }) {
@@ -29,9 +29,9 @@ export default function CommitRank({ stats }: { stats: GitHubStats }) {
         y.set(yPct);
     }
 
-    const percentile = percentileFromRank(stats.commitRank || "0");
-    const serial = deriveSerial(percentile);
-    const rarity = deriveRarity(percentile);
+    const total = stats.totalCommits || 0;
+    const serial = deriveSerial(total);
+    const rarity = deriveRarity(total);
 
     return (
         <div
@@ -102,16 +102,8 @@ export default function CommitRank({ stats }: { stats: GitHubStats }) {
                         </div>
 
                         <div className="space-y-4">
-                            <div className="h-1.5 w-full bg-w-fg/10 rounded-full overflow-hidden">
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: "100%" }}
-                                    transition={{ delay: 0.4, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-                                    className="h-full bg-w-accent rounded-full"
-                                />
-                            </div>
                             <p className="text-center text-sm text-w-muted">
-                                Top contributor percentile
+                                Contribution milestone (based on your {getWrappedYear(stats)} total)
                             </p>
                         </div>
                     </div>

@@ -168,9 +168,10 @@ export default function CommitTypes({ stats }: { stats: GitHubStats }) {
                                 </div>
                             ) : (
                                 <p className="text-center text-sm text-w-muted">
-                                    None of the {analysis.sampleSize} public commit messages found used a <code className="font-mono text-w-fg">type:</code> prefix. Chaos mode.
+                                    None of the {analysis.sampleSize} sampled public commit messages used a <code className="font-mono text-w-fg">type:</code> prefix. Chaos mode.
                                 </p>
                             )}
+                            <p className="font-mono text-[9px] text-w-muted mt-3">Based on a sample of {analysis.sampleSize.toLocaleString()} public commit messages (not every commit).</p>
                         </div>
                     </div>
 

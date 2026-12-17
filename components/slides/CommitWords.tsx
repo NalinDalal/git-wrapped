@@ -67,7 +67,7 @@ export default function CommitWords({ stats }: { stats: GitHubStats }) {
                         </h2>
                     </div>
                     <p className="font-mono text-[10px] text-w-muted text-right shrink-0">
-                        {sampleSize.toLocaleString()} commit message{sampleSize === 1 ? "" : "s"} analyzed
+                        Sample of {sampleSize.toLocaleString()} public commit message{sampleSize === 1 ? "" : "s"}
                     </p>
                 </div>
 
