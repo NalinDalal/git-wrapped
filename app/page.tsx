@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CustomizePanel from "@/components/CustomizePanel";
 import { useRouter } from "next/navigation";
-import type { WrappedConfig } from "@/types/wrapped";
+import type { ThemeId, WrappedConfig } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
-import { defaultWrappedConfig } from "@/wrapped.config";
-import { Github, Play, Settings2, Sparkles } from "lucide-react";
+import { defaultWrappedConfig, getWrappedYear } from "@/wrapped.config";
+import { Github, Play, Settings2 } from "lucide-react";
+import ThemeProvider from "@/components/ThemeProvider";
+import ThemeBackdrop from "@/components/ThemeBackdrop";
+import WrappedIcon from "@/components/WrappedIcon";
 
 export default function Home() {
     const [username, setUsername] = useState("");
@@ -17,7 +20,9 @@ export default function Home() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showCustomize, setShowCustomize] = useState(false);
+    const [theme, setTheme] = useState<ThemeId>(defaultWrappedConfig.theme);
     const router = useRouter();
+    const wrappedYear = getWrappedYear(stats ?? undefined);
 
     async function handleFetch(e?: React.FormEvent) {
         e?.preventDefault();
@@ -70,7 +75,7 @@ export default function Home() {
                                     Git Wrapped
                                 </h1>
                                 <p className="text-white/50 text-lg">
-                                    Your {new Date().getFullYear()} coding story awaits.
+                                    Your {wrappedYear} coding story awaits.
                                 </p>
                             </div>
 
@@ -113,41 +118,44 @@ export default function Home() {
                             animate={{ opacity: 1, scale: 1 }}
                             className="w-full max-w-4xl grid md:grid-cols-2 gap-12 items-center"
                         >
-                            {/* Left: The "Cover" Card */}
+                            {/* Left: The "Cover" Card, previews the selected theme */}
                             <div className="order-2 md:order-1 relative aspect-[4/5] md:aspect-square max-h-[600px] w-full">
-                                <div className="relative h-full bg-[#0A0A0A]/90 backdrop-blur-xl border border-white/10 rounded-[2rem] p-8 flex flex-col justify-between overflow-hidden group">
-                                    {/* Decorative Noise/Grain could go here */}
-
-                                    <div className="space-y-1">
-                                        <p className="text-sm font-medium text-white/50 uppercase tracking-widest">{new Date().getFullYear()} Wrapped</p>
-                                        <h2 className="text-3xl font-bold">@{username}</h2>
-                                    </div>
-
-                                    <div className="space-y-4">
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-6xl font-black text-white">
-                                                {stats.totalCommits}
-                                            </span>
-                                            <span className="text-xl text-white/50">commits</span>
+                                <ThemeProvider
+                                    themeId={theme}
+                                    className="relative h-full border border-w-line rounded-[calc(var(--w-radius)_*_1.5)] overflow-hidden"
+                                >
+                                    <ThemeBackdrop seed={username || "git-wrapped"} />
+                                    <div className="relative z-10 h-full p-8 flex flex-col justify-between">
+                                        <div className="space-y-1">
+                                            <p className="font-mono text-xs font-medium text-w-muted uppercase tracking-[0.25em]">{wrappedYear} Wrapped</p>
+                                            <h2 className="font-display text-3xl text-w-fg">@{username}</h2>
                                         </div>
-                                        <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
-                                            <motion.div
-                                                initial={{ width: 0 }}
-                                                animate={{ width: "100%" }}
-                                                transition={{ duration: 1.5, ease: "easeOut" }}
-                                                className="h-full bg-white"
-                                            />
-                                        </div>
-                                    </div>
 
-                                    <div className="flex justify-between items-end">
-                                        <div className="bg-white/5 px-4 py-2 rounded-full border border-white/10 flex items-center gap-2">
-                                            <span>{stats.rankIcon}</span>
-                                            <span className="text-sm font-medium">{stats.rankTitle}</span>
+                                        <div className="space-y-4">
+                                            <div className="flex items-baseline gap-2">
+                                                <span className="font-stat stat-fluid tabular-nums text-6xl text-w-fg leading-none">
+                                                    {stats.totalCommits}
+                                                </span>
+                                                <span className="text-xl text-w-muted">commits</span>
+                                            </div>
+                                            <div className="h-1 w-full bg-w-fg/10 rounded-full overflow-hidden">
+                                                <motion.div
+                                                    initial={{ width: 0 }}
+                                                    animate={{ width: "100%" }}
+                                                    transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+                                                    className="h-full bg-w-accent"
+                                                />
+                                            </div>
                                         </div>
-                                        <Sparkles className="w-8 h-8 text-yellow-400 opacity-50 group-hover:opacity-100 transition-opacity" />
+
+                                        <div className="flex justify-between items-end">
+                                            <div className="bg-w-fg/5 px-4 py-2 rounded-full border border-w-line flex items-center gap-2">
+                                                <WrappedIcon name={stats.rankIcon} className="w-4 h-4 text-w-accent" />
+                                                <span className="text-sm font-medium text-w-fg">{stats.rankTitle}</span>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
+                                </ThemeProvider>
                             </div>
 
                             {/* Right: Controls */}
@@ -162,7 +170,7 @@ export default function Home() {
                                     {!showCustomize ? (
                                         <>
                                             <Button
-                                                onClick={() => handleGenerate({ ...defaultWrappedConfig, slides: ["totalCommits", "commitRank", "topLanguages", "longestStreak", "summary"] })}
+                                                onClick={() => handleGenerate({ ...defaultWrappedConfig, theme, slides: ["totalCommits", "commitRank", "archetype", "codingHour", "commitWords", "commitTypes", "pullRequests", "yearOverYear", "summary"] })}
                                                 className="h-14 text-lg bg-white text-black hover:bg-gray-200 rounded-xl font-bold flex items-center gap-2 justify-center group"
                                             >
                                                 <Play className="w-5 h-5 fill-current group-hover:scale-110 transition-transform" />
@@ -187,7 +195,7 @@ export default function Home() {
                                                 <h3 className="font-semibold">Story Settings</h3>
                                                 <button onClick={() => setShowCustomize(false)} className="text-xs text-white/50 hover:text-white" aria-label="Close settings">Close</button>
                                             </div>
-                                            <CustomizePanel onGenerate={handleGenerate} />
+                                            <CustomizePanel onGenerate={handleGenerate} theme={theme} onThemeChange={setTheme} />
                                         </motion.div>
                                     )}
                                 </div>

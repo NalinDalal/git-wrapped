@@ -4,11 +4,16 @@ import { calculatePersona } from "@/lib/gamification";
 import { ensureChartRegistered } from "@/lib/chartSetup";
 import { Radar } from "react-chartjs-2";
 import type { GitHubStats } from "@/types/github";
+import { useTheme } from "@/components/ThemeProvider";
+import { withAlpha } from "@/lib/themes";
+import SlideEyebrow from "./SlideEyebrow";
 
 ensureChartRegistered();
 
 export default function Persona({ stats }: { stats: GitHubStats }) {
     const persona = calculatePersona(stats);
+    const theme = useTheme();
+    const { accent, accent2, fg } = theme.colors;
 
     const data = {
         labels: ["Commits", "Languages", "Streak", "Stars"],
@@ -21,9 +26,11 @@ export default function Persona({ stats }: { stats: GitHubStats }) {
                     persona.power.endurance,
                     persona.power.wisdom,
                 ],
-                backgroundColor: "rgba(34, 197, 94, 0.2)",
-                borderColor: "#4ade80",
+                backgroundColor: withAlpha(accent, 0.18),
+                borderColor: accent,
                 borderWidth: 2,
+                pointBackgroundColor: accent2,
+                pointBorderColor: accent2,
             },
         ],
     };
@@ -31,9 +38,9 @@ export default function Persona({ stats }: { stats: GitHubStats }) {
     const options = {
         scales: {
             r: {
-                angleLines: { color: "rgba(255, 255, 255, 0.1)" },
-                grid: { color: "rgba(255, 255, 255, 0.1)" },
-                pointLabels: { color: "white", font: { size: 12 } },
+                angleLines: { color: withAlpha(fg, 0.12) },
+                grid: { color: withAlpha(fg, 0.12) },
+                pointLabels: { color: fg, font: { size: 12 } },
                 ticks: { display: false, maxTicksLimit: 5 },
                 suggestedMin: 0,
                 suggestedMax: 100,
@@ -43,39 +50,26 @@ export default function Persona({ stats }: { stats: GitHubStats }) {
     };
 
     return (
-        <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-black relative overflow-hidden">
-            {/* Glitchy Background */}
-            <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(255,255,255,0.02)_2px,rgba(255,255,255,0.02)_4px)] opacity-5 mix-blend-screen pointer-events-none" />
-
+        <div className="w-full h-full flex flex-col items-center justify-center p-6 relative overflow-hidden">
             <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="relative z-10 w-full max-w-md bg-zinc-900/80 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl"
+                className="relative z-10 w-full max-w-md bg-w-surface border border-w-line rounded-[var(--w-radius)] p-6"
             >
                 <div className="flex justify-between items-start mb-6">
                     <div>
-                        <motion.p
-                            initial={{ x: -20, opacity: 0 }}
-                            animate={{ x: 0, opacity: 1 }}
-                            className="text-xs text-green-400 font-mono uppercase tracking-widest mb-1"
-                        >
-                            Class Detected
-                        </motion.p>
+                        <SlideEyebrow className="text-w-accent mb-1">Class detected</SlideEyebrow>
                         <motion.h1
-                            initial={{ y: 20, opacity: 0 }}
+                            initial={{ y: 12, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.2 }}
-                            className="text-4xl font-black text-white italic"
+                            transition={{ delay: 0.15 }}
+                            className="font-display text-4xl text-w-fg leading-tight"
                         >
-                            {persona.characterClass.toUpperCase()}
+                            {persona.characterClass}
                         </motion.h1>
-                    </div>
-                    <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center border border-white/10">
-                        🤖
                     </div>
                 </div>
 
-                {/* Radar Chart */}
                 <div className="w-full aspect-square max-h-[250px] mx-auto mb-6">
                     <Radar data={data} options={options} />
                 </div>
@@ -83,16 +77,16 @@ export default function Persona({ stats }: { stats: GitHubStats }) {
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
+                    transition={{ delay: 0.4 }}
                     className="text-center space-y-4"
                 >
-                    <p className="text-zinc-400 text-sm italic">&#34;{persona.quote}&#34;</p>
+                    <p className="text-w-muted text-sm italic">&#34;{persona.quote}&#34;</p>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs font-mono text-zinc-500 mt-4 border-t border-white/10 pt-4">
-                        <div className="bg-black/40 p-2 rounded">Commits: {persona.power.strength}</div>
-                        <div className="bg-black/40 p-2 rounded">Languages: {persona.power.agility}</div>
-                        <div className="bg-black/40 p-2 rounded">Streak: {persona.power.endurance}</div>
-                        <div className="bg-black/40 p-2 rounded">Stars: {persona.power.wisdom}</div>
+                    <div className="grid grid-cols-2 gap-2 text-xs font-mono text-w-muted mt-4 border-t border-w-line pt-4">
+                        <div className="bg-w-fg/5 p-2 rounded-[calc(var(--w-radius)/2)]">Commits: <span className="text-w-fg">{persona.power.strength}</span></div>
+                        <div className="bg-w-fg/5 p-2 rounded-[calc(var(--w-radius)/2)]">Languages: <span className="text-w-fg">{persona.power.agility}</span></div>
+                        <div className="bg-w-fg/5 p-2 rounded-[calc(var(--w-radius)/2)]">Streak: <span className="text-w-fg">{persona.power.endurance}</span></div>
+                        <div className="bg-w-fg/5 p-2 rounded-[calc(var(--w-radius)/2)]">Stars: <span className="text-w-fg">{persona.power.wisdom}</span></div>
                     </div>
                 </motion.div>
             </motion.div>

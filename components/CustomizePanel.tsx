@@ -3,11 +3,15 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
-import type { WrappedConfig, WrappedSlide } from "@/types/wrapped";
+import type { ThemeId, WrappedConfig, WrappedSlide } from "@/types/wrapped";
 import { defaultWrappedConfig } from "@/wrapped.config";
+import { THEME_LIST } from "@/lib/themes";
+import ThemeProvider from "@/components/ThemeProvider";
 
 interface Props {
     onGenerate: (config: WrappedConfig) => void;
+    theme: ThemeId;
+    onThemeChange: (theme: ThemeId) => void;
 }
 
 // All available slide types for the wrapped story
@@ -21,12 +25,18 @@ const ALL_SLIDES: { id: WrappedSlide; label: string }[] = [
     { id: "longestStreak", label: "Best Streak" },
     { id: "starsEarned", label: "Stars Earned" },
     { id: "persona", label: "Persona Identity" },
+    { id: "archetype", label: "Archetype & Year in One Line" },
+    { id: "codingHour", label: "Coding Hour Clock" },
+    { id: "commitWords", label: "Commit Message Words" },
+    { id: "commitTypes", label: "Conventional Commit Pie" },
+    { id: "pullRequests", label: "Pull Requests & Issues" },
+    { id: "yearOverYear", label: "Year Over Year" },
     { id: "achievements", label: "Achievements" },
     { id: "heatmap", label: "Contribution Heatmap" },
     { id: "summary", label: "Summary Card" },
 ];
 
-export default function CustomizePanel({ onGenerate }: Props) {
+export default function CustomizePanel({ onGenerate, theme, onThemeChange }: Props) {
     // Default to selecting all slides
     const [slides, setSlides] = useState<WrappedSlide[]>(ALL_SLIDES.map(s => s.id));
 
@@ -40,6 +50,43 @@ export default function CustomizePanel({ onGenerate }: Props) {
 
     return (
         <div className="space-y-6">
+            <div className="space-y-2">
+                <label className="text-xs font-bold text-white/40 uppercase tracking-wider">
+                    Theme
+                </label>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Wrapped theme">
+                    {THEME_LIST.map((t) => {
+                        const selected = theme === t.id;
+                        return (
+                            <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => onThemeChange(t.id)}
+                                aria-pressed={selected}
+                                className={`flex text-left rounded-xl border transition-colors overflow-hidden ${
+                                    selected
+                                        ? "border-white ring-2 ring-white/40"
+                                        : "border-white/10 hover:border-white/30"
+                                }`}
+                            >
+                                <ThemeProvider
+                                    themeId={t.id}
+                                    className="flex-1 flex flex-col p-3"
+                                >
+                                    <div className="flex items-center gap-1.5 mb-2" aria-hidden="true">
+                                        <span className="w-3 h-3 rounded-full bg-w-bg border border-w-line" />
+                                        <span className="w-3 h-3 rounded-full bg-w-fg" />
+                                        <span className="w-3 h-3 rounded-full bg-w-accent" />
+                                    </div>
+                                    <p className="font-display text-sm text-w-fg leading-tight">{t.name}</p>
+                                    <p className="text-[11px] text-w-muted leading-snug mt-0.5">{t.tagline}</p>
+                                </ThemeProvider>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
             <div className="space-y-2">
                 <label className="text-xs font-bold text-white/40 uppercase tracking-wider">
                     Included Slides
@@ -71,7 +118,7 @@ export default function CustomizePanel({ onGenerate }: Props) {
 
             <Button
                 className="w-full h-12 bg-white text-black hover:bg-gray-200 font-bold rounded-xl"
-                onClick={() => onGenerate({ ...defaultWrappedConfig, slides })}
+                onClick={() => onGenerate({ ...defaultWrappedConfig, theme, slides })}
                 disabled={slides.length === 0}
             >
                 Generate Story

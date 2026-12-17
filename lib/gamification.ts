@@ -1,12 +1,12 @@
 // lib/gamification.ts
 
-import type { GitHubStats } from "@/types/github";
+import type { GitHubStats, WrappedIconName } from "@/types/github";
 
 export type PersonaType = "The Machine" | "The Architect" | "The Fixer" | "The Artist" | "The Ghost";
 
 export interface Badge {
     id: string;
-    icon: string;
+    icon: WrappedIconName;
     title: string;
     description: string;
     unlocked: boolean;
@@ -48,35 +48,35 @@ export function calculateBadges(stats: GitHubStats): Badge[] {
     return [
         {
             id: "streak_master",
-            icon: "🔥",
+            icon: "flame",
             title: "Wildfire",
             description: "Hit a 14+ day streak",
             unlocked: stats.longestStreak >= 14
         },
         {
             id: "polyglot",
-            icon: "🧠",
+            icon: "languages",
             title: "Polyglot",
             description: "Used 5+ languages",
             unlocked: stats.topLanguages.length >= 5
         },
         {
             id: "weekend_warrior",
-            icon: "⚔️",
+            icon: "swords",
             title: "Weekend Warrior",
             description: "Most active day was Sat/Sun",
             unlocked: ["Saturday", "Sunday"].includes(stats.mostActiveDay.name)
         },
         {
             id: "stargazer",
-            icon: "⭐",
+            icon: "star",
             title: "Stargazer",
             description: "Earned your first star",
             unlocked: stats.starsEarned > 0
         },
         {
             id: "elite",
-            icon: "🏆",
+            icon: "trophy",
             title: "Top 1%",
             description: "Reached the top 1% of contributors",
             unlocked: stats.commitRank.includes("1%") || stats.commitRank.includes("0.5%")

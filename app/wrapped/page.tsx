@@ -2,14 +2,25 @@
 
 import {useState, useEffect, useCallback, useRef} from "react";
 import {useRouter} from "next/navigation";
-import {AnimatePresence, motion} from "motion/react";
+import {AnimatePresence, motion, useReducedMotion} from "motion/react";
 import SlideRenderer from "@/components/SlideRenderer";
-import {X, Pause, RotateCcw, Home, Share2, Twitter, Link, Check} from "lucide-react";
+import {X, Pause, RotateCcw, Home, Share2, Twitter, Link, Check, Volume2, VolumeX} from "lucide-react";
 import type { WrappedConfig } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
+import { getWrappedYear } from "@/wrapped.config";
+import { getTheme, resolveCopy } from "@/lib/themes";
+import ThemeProvider from "@/components/ThemeProvider";
+import ThemeBackdrop from "@/components/ThemeBackdrop";
+import WrappedIcon from "@/components/WrappedIcon";
 
 const SLIDE_DURATION = 5000;
 const SWIPE_THRESHOLD = 50;
+const AUDIO_TRACKS = [
+    { id: "off", label: "Off", src: "" },
+    { id: "ambient", label: "Ambient", src: "https://cdn.pixabay.com/download/audio/2022/03/15/audio_8cb749d484.mp3?filename=ambient-piano-amp-strings-10711.mp3" },
+    { id: "lofi", label: "Lo-fi", src: "https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3" },
+    { id: "cinematic", label: "Cinematic", src: "https://cdn.pixabay.com/download/audio/2022/10/25/audio_946bc0eb28.mp3?filename=cinematic-atmosphere-score-2-22136.mp3" },
+] as const;
 
 export default function WrappedPage() {
     const router = useRouter();
@@ -18,6 +29,9 @@ export default function WrappedPage() {
     const [isPaused, setIsPaused] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [trackIndex, setTrackIndex] = useState(1); // default: Ambient
+    const audioRef = useRef<HTMLAudioElement>(null);
+    const track = AUDIO_TRACKS[trackIndex];
 
     const progressRef = useRef<HTMLDivElement>(null);
     const startTimeRef = useRef<number>(0);
@@ -27,6 +41,7 @@ export default function WrappedPage() {
 
     const pointerStartRef = useRef({x: 0, y: 0});
     const touchStartRef = useRef({x: 0, y: 0, time: 0});
+    const reduceMotion = useReducedMotion();
 
     useEffect(() => {
         const stats = sessionStorage.getItem("wrappedStats");
@@ -41,12 +56,36 @@ export default function WrappedPage() {
                 stats: JSON.parse(stats),
                 config: JSON.parse(config),
             };
+            // Invalidate stale payloads from older builds (missing real monthly contributions / old sampled data).
+            if (parsed.stats?.statsVersion !== 3 || !Array.isArray(parsed.stats?.monthlyContributions)) {
+                sessionStorage.removeItem("wrappedStats");
+                router.push("/");
+                return;
+            }
             queueMicrotask(() => setData(parsed));
         } catch (e) {
             console.error(e);
             router.push("/");
         }
     }, [router]);
+
+    // Start the slide clock as soon as the session data is ready.
+    useEffect(() => {
+        if (data) startTimeRef.current = Date.now();
+    }, [data]);
+
+    // Ambient audio (starts after the Play gesture; user can switch/mute).
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.volume = 0.35;
+        if (data && track.src) {
+            if (audio.src !== track.src) audio.src = track.src;
+            void audio.play().catch(() => { /* autoplay blocked; user can toggle */ });
+        } else {
+            audio.pause();
+        }
+    }, [data, track.src]);
 
     // --- Navigation Logic ---
 
@@ -198,7 +237,8 @@ export default function WrappedPage() {
 
     // --- Finished Screen ---
     if (isFinished) {
-        const shareText = `I made ${data.stats.totalCommits.toLocaleString()} contributions this year on GitHub! My rank: ${data.stats.rankTitle} ${data.stats.rankIcon}\n\nCheck out Git Wrapped:`;
+        const wrappedYear = getWrappedYear(data.stats);
+        const shareText = `I made ${data.stats.totalCommits.toLocaleString()} contributions in ${wrappedYear} on GitHub! My rank: ${data.stats.rankTitle}\n\nCheck out Git Wrapped:`;
         const shareUrl = typeof window !== "undefined" ? window.location.origin : "";
 
         const handleNativeShare = async () => {
@@ -218,28 +258,30 @@ export default function WrappedPage() {
         };
 
         const hasNativeShare = typeof navigator !== "undefined" && !!navigator.share;
+        const copy = resolveCopy(getTheme(data.config.theme));
 
         return (
-            <main className="fixed inset-0 bg-[#050505] overflow-hidden font-sans flex items-center justify-center">
+            <ThemeProvider themeId={data.config.theme} className="fixed inset-0 overflow-hidden flex items-center justify-center">
+                <ThemeBackdrop seed={data.stats.username || "git-wrapped"} />
                 <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
+                    initial={{ opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="text-center space-y-8 px-6 max-w-lg"
+                    className="text-center space-y-8 px-6 max-w-lg relative z-10"
                 >
                     <div className="space-y-2">
                         <motion.p
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: 0.2 }}
-                            className="text-sm font-bold text-white/30 uppercase tracking-widest"
+                            className="font-mono text-xs font-bold text-w-muted uppercase tracking-[0.25em]"
                         >
-                            That&apos;s a wrap
+                            {copy.finishedEyebrow}
                         </motion.p>
                         <motion.h1
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.3 }}
-                            className="text-5xl md:text-6xl font-black text-white tracking-tighter"
+                            className="font-display text-5xl md:text-6xl text-w-fg tracking-tight leading-tight"
                         >
                             @{data.stats.username || "developer"}
                         </motion.h1>
@@ -247,9 +289,9 @@ export default function WrappedPage() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: 0.5 }}
-                            className="text-lg text-white/40"
+                            className="text-lg text-w-muted"
                         >
-                            {data.stats.totalCommits.toLocaleString()} contributions this year
+                            {data.stats.totalCommits.toLocaleString()} contributions in {wrappedYear}
                         </motion.p>
                     </div>
 
@@ -261,18 +303,20 @@ export default function WrappedPage() {
                         className="flex justify-center gap-6 text-center"
                     >
                         <div>
-                            <p className="text-2xl font-black text-white">{data.stats.longestStreak}</p>
-                            <p className="text-xs text-white/30 uppercase">Day Streak</p>
+                            <p className="font-stat stat-fluid tabular-nums text-3xl text-w-fg leading-none">{data.stats.longestStreak}</p>
+                            <p className="font-mono text-[11px] text-w-muted uppercase tracking-wider mt-2">Day Streak</p>
                         </div>
-                        <div className="w-px bg-white/10" />
+                        <div className="w-px bg-w-line" />
                         <div>
-                            <p className="text-2xl font-black text-white">{data.stats.rankIcon}</p>
-                            <p className="text-xs text-white/30 uppercase">{data.stats.rankTitle}</p>
+                            <p className="flex justify-center text-w-accent">
+                                <WrappedIcon name={data.stats.rankIcon} className="w-7 h-7" />
+                            </p>
+                            <p className="font-mono text-[11px] text-w-muted uppercase tracking-wider mt-2">{data.stats.rankTitle}</p>
                         </div>
-                        <div className="w-px bg-white/10" />
+                        <div className="w-px bg-w-line" />
                         <div>
-                            <p className="text-2xl font-black text-white">{data.stats.topLanguages?.[0] || "N/A"}</p>
-                            <p className="text-xs text-white/30 uppercase">Top Lang</p>
+                            <p className="font-display text-3xl text-w-fg leading-none">{data.stats.topLanguages?.[0] || "N/A"}</p>
+                            <p className="font-mono text-[11px] text-w-muted uppercase tracking-wider mt-2">Top Lang</p>
                         </div>
                     </motion.div>
 
@@ -283,13 +327,13 @@ export default function WrappedPage() {
                         transition={{ delay: 0.8 }}
                         className="space-y-3"
                     >
-                        <p className="text-xs text-white/20 uppercase tracking-widest">Share your wrapped</p>
+                        <p className="font-mono text-[11px] text-w-muted uppercase tracking-[0.25em]">Share your wrapped</p>
                         <div className="flex justify-center gap-2">
                             {hasNativeShare && (
                                 <button
                                     onClick={handleNativeShare}
                                     onPointerDown={(e) => e.stopPropagation()}
-                                    className="flex items-center gap-2 px-4 py-2.5 bg-white/10 text-white text-sm font-medium rounded-xl hover:bg-white/20 transition-colors border border-white/10"
+                                    className="flex items-center gap-2 px-4 py-2.5 bg-w-fg/10 text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
                                 >
                                     <Share2 className="w-4 h-4" />
                                     Share
@@ -298,7 +342,7 @@ export default function WrappedPage() {
                             <button
                                 onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank")}
                                 onPointerDown={(e) => e.stopPropagation()}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-white/10 text-white text-sm font-medium rounded-xl hover:bg-white/20 transition-colors border border-white/10"
+                                className="flex items-center gap-2 px-4 py-2.5 bg-w-fg/10 text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
                             >
                                 <Twitter className="w-4 h-4" />
                                 Twitter
@@ -306,9 +350,9 @@ export default function WrappedPage() {
                             <button
                                 onClick={handleCopyLink}
                                 onPointerDown={(e) => e.stopPropagation()}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-white/10 text-white text-sm font-medium rounded-xl hover:bg-white/20 transition-colors border border-white/10"
+                                className="flex items-center gap-2 px-4 py-2.5 bg-w-fg/10 text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
                             >
-                                {copied ? <Check className="w-4 h-4 text-green-400" /> : <Link className="w-4 h-4" />}
+                                {copied ? <Check className="w-4 h-4 text-w-accent" /> : <Link className="w-4 h-4" />}
                                 {copied ? "Copied" : "Copy"}
                             </button>
                         </div>
@@ -324,7 +368,7 @@ export default function WrappedPage() {
                         <button
                             onClick={handleReplay}
                             onPointerDown={(e) => e.stopPropagation()}
-                            className="flex items-center gap-2 px-6 py-3 bg-white text-black font-bold rounded-xl hover:bg-gray-200 transition-colors"
+                            className="flex items-center gap-2 px-6 py-3 bg-w-accent text-w-on-accent font-bold rounded-[var(--w-radius)] hover:opacity-90 transition-opacity"
                         >
                             <RotateCcw className="w-4 h-4" />
                             Play Again
@@ -332,87 +376,138 @@ export default function WrappedPage() {
                         <button
                             onClick={() => router.push("/")}
                             onPointerDown={(e) => e.stopPropagation()}
-                            className="flex items-center gap-2 px-6 py-3 bg-white/10 text-white font-bold rounded-xl hover:bg-white/20 transition-colors border border-white/10"
+                            className="flex items-center gap-2 px-6 py-3 bg-w-fg/10 text-w-fg font-bold rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
                         >
                             <Home className="w-4 h-4" />
                             Home
                         </button>
                     </motion.div>
                 </motion.div>
-            </main>
+                <audio ref={audioRef} loop preload="auto" />
+            </ThemeProvider>
         );
     }
 
     // --- Slideshow ---
     return (
-        <main className="fixed inset-0 bg-black overflow-hidden font-sans select-none touch-none">
+        <ThemeProvider themeId={data.config.theme} className="fixed inset-0 overflow-hidden select-none touch-none" data-paused={isPaused ? "true" : "false"}>
+            <motion.div
+                key={`bg-${currentSlideIndex}`}
+                className="absolute inset-0"
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0.85, scale: 1 }}
+                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1.12 }}
+                transition={{ duration: reduceMotion ? 0.2 : 1.2, ease: [0.16, 1, 0.3, 1] }}
+            >
+                <ThemeBackdrop seed={data.stats.username || "git-wrapped"} />
+            </motion.div>
+            <main className="relative z-10 w-full h-full overflow-hidden">
 
-            {/* Progress bars */}
-            <div className="absolute top-0 left-0 right-0 z-50 p-4 pt-6 flex gap-2 pointer-events-none">
-                {data.config.slides.map((_, index) => (
-                    <div key={index} className="h-1 flex-1 bg-white/10 rounded-full overflow-hidden">
-                        <div
-                            ref={index === currentSlideIndex ? progressRef : null}
-                            className="h-full bg-white"
-                            style={{
-                                width: index < currentSlideIndex ? "100%" : "0%",
-                                transition: index !== currentSlideIndex ? "width 0.3s ease" : "none"
-                            }}
-                        />
-                    </div>
-                ))}
-            </div>
-
-            {/* Paused indicator + Close button */}
-            <div className="absolute top-8 left-4 right-4 z-50 flex justify-between items-center pointer-events-none">
-                <div
-                    className={`flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 transition-all duration-300 ${isPaused ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"}`}>
-                    <Pause className="w-3 h-3 fill-white text-white"/>
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Paused</span>
+                {/* Progress bars */}
+                <div className="absolute top-0 left-0 right-0 z-50 p-4 pt-6 flex gap-2 pointer-events-none">
+                    {data.config.slides.map((_, index) => (
+                        <div key={index} className="h-1 flex-1 bg-w-fg/15 rounded-full overflow-hidden">
+                            <div
+                                ref={index === currentSlideIndex ? progressRef : null}
+                                className="h-full bg-w-accent"
+                                style={{
+                                    width: index < currentSlideIndex ? "100%" : "0%",
+                                    transition: index !== currentSlideIndex ? "width 0.3s ease" : "none"
+                                }}
+                            />
+                        </div>
+                    ))}
                 </div>
 
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        router.push("/");
-                    }}
-                    className="p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer pointer-events-auto"
-                    aria-label="Close wrapped view"
-                >
-                    <X className="w-6 h-6"/>
-                </button>
-            </div>
+                {/* Paused indicator + Close button */}
+                <div className="absolute top-8 left-4 right-4 z-50 flex justify-between items-center pointer-events-none">
+                    <div
+                        className={`flex items-center gap-2 px-3 py-1 rounded-full bg-w-bg/60 backdrop-blur-md border border-w-line transition-all duration-300 ${isPaused ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"}`}>
+                        <Pause className="w-3 h-3 fill-w-fg text-w-fg"/>
+                        <span className="font-mono text-xs font-bold text-w-fg uppercase tracking-wider">Paused</span>
+                    </div>
 
-            {/* Slide area */}
-            <div
-                className="relative z-0 w-full h-full flex items-center justify-center cursor-pointer"
-                onPointerDown={handlePointerDown}
-                onPointerUp={handlePointerUp}
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-                onPointerLeave={() => {
-                    setIsPaused(false);
-                    const pauseDuration = Date.now() - pauseStartRef.current;
-                    pausedTimeRef.current += pauseDuration;
-                }}
-            >
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={currentSlideIndex}
-                        className="w-full h-full"
-                        initial={{opacity: 0, scale: 0.95, filter: "blur(10px)"}}
-                        animate={{opacity: 1, scale: 1, filter: "blur(0px)"}}
-                        exit={{opacity: 0, scale: 1.05, filter: "blur(10px)"}}
-                        transition={{duration: 0.4, ease: [0.22, 1, 0.36, 1]}}
-                    >
-                        <SlideRenderer
-                            slide={data.config.slides[currentSlideIndex]}
-                            stats={data.stats}
-                            onNext={goToNext}
-                        />
-                    </motion.div>
-                </AnimatePresence>
-            </div>
-        </main>
+                    <div className="flex items-center gap-1 pointer-events-auto">
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setTrackIndex((i) => (i + 1) % AUDIO_TRACKS.length);
+                            }}
+                            className="flex items-center gap-1.5 px-2.5 py-2 text-w-muted hover:text-w-fg hover:bg-w-fg/10 rounded-full transition-colors cursor-pointer"
+                            aria-label={`Music: ${track.label}. Click to change.`}
+                            title={`Music: ${track.label}`}
+                        >
+                            {track.src ? <Volume2 className="w-4 h-4"/> : <VolumeX className="w-4 h-4"/>}
+                            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider">{track.label}</span>
+                        </button>
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                router.push("/");
+                            }}
+                            className="p-2 text-w-muted hover:text-w-fg hover:bg-w-fg/10 rounded-full transition-colors cursor-pointer"
+                            aria-label="Close wrapped view"
+                        >
+                            <X className="w-6 h-6"/>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Slide area */}
+                <div
+                    className="relative z-0 w-full h-full flex items-center justify-center cursor-pointer"
+                    onPointerDown={handlePointerDown}
+                    onPointerUp={handlePointerUp}
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
+                    onPointerLeave={() => {
+                        setIsPaused(false);
+                        const pauseDuration = Date.now() - pauseStartRef.current;
+                        pausedTimeRef.current += pauseDuration;
+                    }}
+                >
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={currentSlideIndex}
+                            className="w-full h-full"
+                            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.15 }}
+                            transition={{ duration: reduceMotion ? 0.2 : 0.7, ease: [0.16, 1, 0.3, 1] }}
+                        >
+                            <SlideRenderer
+                                slide={data.config.slides[currentSlideIndex]}
+                                stats={data.stats}
+                                onNext={goToNext}
+                            />
+                        </motion.div>
+                    </AnimatePresence>
+                    {!reduceMotion && <TransitionFlash key={`flash-${currentSlideIndex}`} themeId={data.config.theme} />}
+                </div>
+            </main>
+            <audio ref={audioRef} loop preload="auto" />
+        </ThemeProvider>
     );
+}
+
+
+/** Per-theme transition flash overlay (plays on mount). */
+function TransitionFlash({ themeId }: { themeId: string }) {
+    const common = "pointer-events-none absolute inset-0 z-20";
+    if (themeId === "michael") {
+        return <motion.div aria-hidden="true" className={common} initial={{ opacity: 0, x: "-30%" }} animate={{ opacity: [0, 0.35, 0], x: ["-30%", "130%"] }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} style={{ background: "linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--w-accent2) 45%, transparent) 50%, transparent 80%)" }} />;
+    }
+    if (themeId === "odyssey") {
+        return <motion.div aria-hidden="true" className={common} initial={{ opacity: 0.35 }} animate={{ opacity: 0 }} transition={{ duration: 0.8, ease: "easeOut" }} style={{ background: "radial-gradient(ellipse at 50% 85%, color-mix(in oklab, var(--w-accent) 35%, transparent), transparent 65%)" }} />;
+    }
+    if (themeId === "doomsday") {
+        return <motion.div aria-hidden="true" className={common} initial={{ opacity: 0.18, x: 0 }} animate={{ opacity: 0, x: [0, -6, 6, 0] }} transition={{ duration: 0.18 }} style={{ background: "repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in oklab, var(--w-fg) 8%, transparent) 2px 4px)" }} />;
+    }
+    if (themeId === "dune") {
+        return <motion.div aria-hidden="true" className={common} initial={{ opacity: 0.25 }} animate={{ opacity: 0 }} transition={{ duration: 0.9, ease: "easeOut" }} style={{ background: "color-mix(in oklab, var(--w-accent) 12%, var(--w-bg))" }} />;
+    }
+    if (themeId === "hailmary") {
+        return <motion.div aria-hidden="true" className={common} initial={{ opacity: 0.25, scaleY: 0.2 }} animate={{ opacity: 0, scaleY: 1 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ background: "linear-gradient(90deg, transparent, color-mix(in oklab, var(--w-accent2) 18%, transparent) 50%, transparent)", transformOrigin: "center" }} />;
+    }
+    // default zoom: no extra flash (the scale transition carries it)
+    return null;
 }

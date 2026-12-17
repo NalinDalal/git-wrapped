@@ -10,12 +10,26 @@ export type WrappedSlide =
     | "summary"
     | "persona"
     | "achievements"
-    | "heatmap";
+    | "heatmap"
+    | "codingHour"
+    | "commitWords"
+    | "commitTypes"
+    | "pullRequests"
+    | "yearOverYear"
+    | "archetype";
+
+export type ThemeId =
+    | "neon"
+    | "dark"
+    | "minimal"
+    | "doomsday"
+    | "dune"
+    | "hailmary"
+    | "michael"
+    | "odyssey";
 
 export interface WrappedConfig {
-    theme: "neon" | "dark" | "minimal";
-    accentColor: string;
-    font: string;
+    theme: ThemeId;
     slides: WrappedSlide[];
     animations: "smooth" | "fast" | "none";
     showHeatmap: boolean;

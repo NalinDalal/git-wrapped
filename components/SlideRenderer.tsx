@@ -10,6 +10,12 @@ import MostActiveDay from "./slides/MostActiveDay";
 import MostActiveMonth from "./slides/MostActiveMonth";
 import StarsEarned from "./slides/StarsEarned";
 import Heatmap from "./slides/Heatmap";
+import CodingHour from "./slides/CodingHour";
+import CommitWords from "./slides/CommitWords";
+import CommitTypes from "./slides/CommitTypes";
+import PullRequests from "./slides/PullRequests";
+import YearOverYear from "./slides/YearOverYear";
+import Archetype from "./slides/Archetype";
 import { WrappedSlide } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
 
@@ -47,9 +53,21 @@ export default function SlideRenderer({ slide, stats, onNext }: SlideRendererPro
             return <Achievements {...common} />;
         case "heatmap":
             return <Heatmap {...common} />;
+        case "codingHour":
+            return <CodingHour {...common} />;
+        case "commitWords":
+            return <CommitWords {...common} />;
+        case "commitTypes":
+            return <CommitTypes {...common} />;
+        case "pullRequests":
+            return <PullRequests {...common} />;
+        case "yearOverYear":
+            return <YearOverYear {...common} />;
+        case "archetype":
+            return <Archetype {...common} />;
         default:
             return (
-                <div className="w-full h-full flex items-center justify-center bg-black text-white/50">
+                <div className="w-full h-full flex items-center justify-center bg-w-bg text-w-muted">
                     <p>Unknown slide type</p>
                 </div>
             );

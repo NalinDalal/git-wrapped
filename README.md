@@ -1,13 +1,13 @@
-# Git Wrapped
+# Git Wrapped 2026
 
 **Your GitHub year, wrapped.** A Spotify Wrapped-style animated recap of your coding activity, built with Next.js.
 
-Enter a GitHub username, and Git Wrapped pulls their contribution data via the GitHub GraphQL API, then plays back an animated slideshow of their year in code, with customizable slides and a gamification layer.
+Enter a GitHub username, and Git Wrapped pulls their contribution data for the **2026 calendar year** via the GitHub GraphQL API, then plays back an animated slideshow of their year in code, with customizable slides and a gamification layer.
 
 ## How it works
 
 1. Enter a GitHub username on the homepage
-2. The app fetches contribution data (commits, stars, languages, streaks) via the GitHub GraphQL API
+2. The app fetches that user's contributions for the wrapped year (Jan 1 – Dec 31, or up to today if the year is still running) via the GitHub GraphQL API
 3. Preview your stats on a cover card, then customize which slides to include
 4. Hit "Play Wrapped" for an animated, slide-by-slide recap of your coding year
 
@@ -26,8 +26,16 @@ Each slide is a self-contained, animated component:
 | `longestStreak` | Longest consecutive-day streak |
 | `starsEarned` | Total stars across all repos |
 | `persona` | Assigns a character class based on your stats |
+| `archetype` | New year archetype (e.g. The 3 AM Shipper, The Refactorer) plus a one-sentence year summary |
+| `codingHour` | 24-hour clock of when you commit, with Night Owl / Early Bird / 9-to-5er label, weekend share, and longest session |
+| `commitWords` | Commit-message word cloud, "fix / wip / final / asdf / please work" counts, and monthly emotional arc |
+| `commitTypes` | Conventional-commit donut (`feat:`, `fix:`, `chore:`, …) and share of prefixed commits |
+| `pullRequests` | PRs opened, merged, reviewed, issues closed, and median time to merge |
+| `yearOverYear` | Contribution comparison against the previous calendar year |
 | `achievements` | Unlockable badges (Wildfire, Polyglot, Weekend Warrior, etc.) |
-| `summary` | Final recap card |
+| `summary` | Final recap card (card + receipt, downloadable PNG) |
+
+Commit-message, PR, and issue stats come from GitHub's search API using a sample of up to 100 public commits spread across the year's quarters (latest 25 per quarter) so the hour, word, and mood stats span the whole year. If search is unavailable or rate-limited, the affected slides show a graceful empty state instead of failing the whole wrapped. Successful responses are cached in memory for 10 minutes to keep search usage low.
 
 ## Gamification
 
@@ -83,22 +91,52 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Configuration
 
-Edit `wrapped.config.ts` to change defaults:
+The wrapped year lives in `wrapped.config.ts` and is the single source of truth for the API query and every year label in the UI:
+
+```ts
+export const WRAPPED_YEAR = 2026; // bump this each wrapped season
+```
+
+Edit `wrapped.config.ts` to change the other defaults:
 
 ```ts
 export const defaultWrappedConfig: WrappedConfig = {
-    theme: "neon",          // "neon" | "dark" | "minimal"
-    accentColor: "#ba0c0c",
-    font: "Inter",
+    theme: "neon",          // "neon" | "dark" | "minimal" | "doomsday" | "dune"
     slides: [
         "intro", "totalCommits", "commitRank", "topLanguages",
-        "mostActiveDay", "mostActiveMonth", "longestStreak",
+        "archetype", "codingHour", "commitWords", "commitTypes",
+        "pullRequests", "yearOverYear", "mostActiveDay",
+        "mostActiveMonth", "longestStreak", "heatmap",
         "starsEarned", "summary",
     ],
     animations: "smooth",   // "smooth" | "fast" | "none"
     showHeatmap: true,
 };
 ```
+
+## Themes
+
+Pick a theme in the customize panel before playing; the cover card previews it live.
+
+| Theme | Id | Direction |
+|---|---|---|
+| **Neon Terminal** | `neon` | Midnight glass and GitHub green |
+| **Midnight** | `dark` | Cool blue on deep navy |
+| **Paper** | `minimal` | Editorial ink on warm cream, serif display |
+| **Doomsday** | `doomsday` | Hazard yellow and alarm red, condensed caps, scanlines |
+| **Dune** | `dune` | Spice amber over a desert horizon, classical serif display |
+
+Themes are a token system in `lib/themes.ts` (colors, fonts, radius) applied through `components/ThemeProvider.tsx` as `--w-*` CSS variables and Tailwind `w-*` utilities, so every slide, chart, and the exported summary PNG follow the selected theme. To add one, extend `ThemeId` in `types/wrapped.ts` and add its token set to `THEMES` in `lib/themes.ts`.
+
+### Year-scoped API
+
+`GET /api/stats?username=<login>` returns stats for `WRAPPED_YEAR`. To preview another year (any year from 2008 up to the current one), pass it explicitly:
+
+```bash
+curl "http://localhost:3000/api/stats?username=octocat&year=2025"
+```
+
+The response includes the resolved `year`, and `totalCommits` is the sum of contributions inside that calendar year only. Alongside the core contribution stats it returns `commitAnalysis`, `pullRequests`, `issuesClosed`, `yearOverYear`, `archetype`, and `yearInOneLine`.
 
 ## License
 

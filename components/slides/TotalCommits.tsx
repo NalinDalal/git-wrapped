@@ -2,55 +2,64 @@
 import { motion } from "motion/react";
 import { Counter } from "@/components/ui/counter";
 import type { GitHubStats } from "@/types/github";
+import { getWrappedYear } from "@/wrapped.config";
+import SlideEyebrow from "./SlideEyebrow";
+import { useCopy } from "@/lib/useCopy";
 
 export default function TotalCommits({ stats }: { stats: GitHubStats }) {
+    const copy = useCopy();
     return (
-        <div className="w-full h-full flex flex-col justify-center items-center p-8 bg-black relative overflow-hidden perspective-1000">
-            {/* Hyper-speed Tunnel */}
-            <div className="absolute inset-0 flex items-center justify-center">
-                {[...Array(30)].map((_, i) => (
+        <div className="w-full h-full flex flex-col justify-center items-center p-8 relative overflow-hidden">
+            {/* Background image */}
+            <div className="absolute inset-0 z-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                    src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=80"
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full object-cover opacity-30 scale-105"
+                    loading="eager"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-w-bg/70 via-w-bg/50 to-w-bg/85" />
+            </div>
+            {/* Expanding rings */}
+            <div className="absolute inset-0 flex items-center justify-center z-[1]">
+                {[...Array(18)].map((_, i) => (
                     <motion.div
                         key={i}
-                        className="absolute rounded-full border border-white/20"
+                        className="absolute rounded-full border border-w-line"
                         initial={{ width: 0, height: 0, opacity: 0 }}
                         animate={{
                             width: ["0vw", "150vw"],
                             height: ["0vh", "150vh"],
                             opacity: [0, 0.5, 0],
-                            borderWidth: ["1px", "5px"]
                         }}
                         transition={{
                             duration: 3,
                             repeat: Infinity,
                             ease: "easeIn",
-                            delay: i * 0.1,
+                            delay: i * 0.15,
                         }}
                     />
                 ))}
             </div>
 
-            <motion.div className="relative z-10 text-center mix-blend-screen">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="inline-block px-4 py-1 rounded-full border border-white/30 bg-white/10 backdrop-blur-md text-xs font-bold uppercase tracking-widest mb-8"
-                >
-                    {new Date().getFullYear()} Activity
-                </motion.div>
+            <div className="relative z-10 text-center px-6">
+                <SlideEyebrow className="mb-6">{getWrappedYear(stats)} activity</SlideEyebrow>
 
-                <h1 className="text-8xl md:text-9xl font-black text-white tracking-tighter drop-shadow-[0_0_30px_rgba(255,255,255,0.5)]">
+                <h1 className="font-stat stat-fluid tabular-nums text-[clamp(4rem,16vw,9rem)] text-w-fg tracking-tight leading-none">
                     <Counter value={stats.totalCommits} />
                 </h1>
 
                 <motion.p
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 1 }}
-                    className="mt-4 text-xl md:text-2xl text-zinc-400 font-light"
+                    transition={{ delay: 0.8 }}
+                    className="mt-6 text-xl md:text-2xl text-w-muted font-light"
                 >
-                    Commits shipped to the world
+                    {copy.totalCommitsCaption}
                 </motion.p>
-            </motion.div>
+            </div>
         </div>
     );
 }

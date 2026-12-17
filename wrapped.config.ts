@@ -1,13 +1,31 @@
 import { WrappedConfig } from "./types/wrapped";
+import type { GitHubStats } from "./types/github";
+
+/**
+ * The Wrapped edition year. All data is scoped to Jan 1 – Dec 31 of this year
+ * (clamped to "now" while the year is still in progress), and the UI labels
+ * every stat with it. Bump this each wrapped season.
+ */
+export const WRAPPED_YEAR = 2026;
+
+/** Year to display for a set of stats, falling back to the edition year. */
+export function getWrappedYear(stats?: Pick<GitHubStats, "year">): number {
+    return stats?.year ?? WRAPPED_YEAR;
+}
+
 export const defaultWrappedConfig: WrappedConfig = {
     theme: "neon",
-    accentColor: "#ba0c0c",
-    font: "Inter",
     slides: [
         "intro",
         "totalCommits",
         "commitRank",
         "topLanguages",
+        "archetype",
+        "codingHour",
+        "commitWords",
+        "commitTypes",
+        "pullRequests",
+        "yearOverYear",
         "mostActiveDay",
         "mostActiveMonth",
         "longestStreak",

@@ -1,64 +1,88 @@
 "use client";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
 import type { GitHubStats } from "@/types/github";
+import SlideEyebrow from "./SlideEyebrow";
 
-const languagesColors: Record<string, string> = {
-    TypeScript: "#3178c6", JavaScript: "#f7df1e", Python: "#3776ab",
-    Go: "#00add8", Rust: "#dea584", HTML: "#e34c26", CSS: "#563d7c", default: "#888888"
-};
-
+/**
+ * Top languages as an editor-style code block: tab bar, line numbers,
+ * typed lines, trailing // share comments, and a proportional bottom stripe.
+ */
 export default function TopLanguages({ stats }: { stats: GitHubStats }) {
-    const languages = stats.topLanguages || [];
-    const counts = stats.topLanguagesCount || {};
-    const maxCount = Math.max(...Object.values(counts), 1);
+    const reduced = useReducedMotion();
+    const languages = useMemo(() => stats.topLanguages || [], [stats.topLanguages]);
+    const counts = useMemo(() => stats.topLanguagesCount || {}, [stats.topLanguagesCount]);
+    const total = Math.max(1, Object.values(counts).reduce((a, b) => a + b, 0));
+    const lines = useMemo(() => languages.map((lang) => {
+        const count = counts[lang] || 0;
+        const share = Math.round((count / total) * 100);
+        return { lang, count, share, code: `"${lang}",` };
+    }), [languages, counts, total]);
+
+    const [visible, setVisible] = useState(reduced ? lines.length : 0);
+    useEffect(() => {
+        if (reduced) { setVisible(lines.length); return; }
+        setVisible(0);
+        let i = 0;
+        const id = setInterval(() => {
+            i++;
+            setVisible(i);
+            if (i >= lines.length) clearInterval(id);
+        }, 420);
+        return () => clearInterval(id);
+    }, [lines.length, reduced]);
 
     return (
-        <div className="w-full h-full flex flex-col justify-center p-8 bg-[#0D1117] relative font-mono">
-            {/* Background Line Numbers */}
-            <div className="absolute left-4 top-0 bottom-0 flex flex-col justify-center gap-8 text-zinc-800 text-sm select-none pointer-events-none">
-                {[...Array(20)].map((_,i) => <span key={i}>{i+1}</span>)}
-            </div>
-
-            <motion.div
-                className="relative z-10 max-w-xl mx-auto w-full pl-8"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-            >
-                <div className="mb-12">
-                    <motion.p
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="text-green-400 text-sm mb-2"
-                    >
-                        {"{/* Your stack defined you */}"}
-                    </motion.p>
-                    <h2 className="text-4xl font-bold text-white">
-                        const <span className="text-blue-400">stack</span> = [
-                    </h2>
+        <div className="w-full h-full flex flex-col justify-center p-8 relative font-mono overflow-hidden">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative z-10 max-w-xl mx-auto w-full">
+                <div className="mb-6">
+                    <SlideEyebrow className="text-w-accent mb-3">{"{/* Your stack defined you */}"}</SlideEyebrow>
                 </div>
 
-                <div className="space-y-6">
-                    {languages.map((lang: string, index: number) => (
-                        <div key={lang} className="relative">
-                            <div className="flex items-center gap-4 mb-2">
-                                <span className="text-zinc-600">{`"${lang}"`}</span>,
-                            </div>
-                            {/* Animated Bar */}
-                            <div className="h-12 w-full bg-white/5 rounded-lg overflow-hidden relative group border border-white/5 hover:border-white/20 transition-colors">
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${((counts[lang] || 1) / maxCount) * 100}%` }}
-                                    transition={{ delay: 0.5 + (index * 0.2), duration: 1, ease: "circOut" }}
-                                    className="h-full absolute top-0 left-0 opacity-80"
-                                    style={{ backgroundColor: languagesColors[lang] || languagesColors.default }}
-                                />
-                                <div className="absolute inset-0 flex items-center px-4 font-bold text-white mix-blend-difference">
-                                    {lang}
-                                </div>
-                            </div>
+                <div className="rounded-[var(--w-radius)] border border-w-line bg-w-surface overflow-hidden">
+                    {/* tab bar */}
+                    <div className="flex items-center gap-2 px-3 py-2 border-b border-w-line bg-w-bg/40">
+                        <div className="flex gap-1.5 mr-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-w-accent2/60" />
+                            <span className="w-2.5 h-2.5 rounded-full bg-w-accent/60" />
+                            <span className="w-2.5 h-2.5 rounded-full bg-w-fg/20" />
                         </div>
-                    ))}
-                    <h2 className="text-4xl font-bold text-white mt-8">];</h2>
+                        <div className="px-3 py-1 rounded-t text-xs text-w-fg bg-w-surface border border-b-0 border-w-line -mb-[9px]">stack.ts</div>
+                    </div>
+
+                    <div className="p-5 md:p-6 text-sm md:text-base overflow-x-auto">
+                        <div className="text-w-muted">
+                            <span className="text-w-accent2">const</span> <span className="text-w-accent">stack</span> <span className="text-w-fg">= [</span>
+                        </div>
+                        <div className="mt-2 space-y-1.5 min-h-[120px]">
+                            {lines.length === 0 && <p className="text-w-muted pl-8">No primary languages found.</p>}
+                            {lines.map((line, i) => {
+                                const shown = i < visible;
+                                return (
+                                    <div key={line.lang} className="flex items-start gap-3 pl-2" style={{ opacity: shown ? 1 : 0, transform: shown ? "translateY(0)" : "translateY(4px)", transition: "opacity .25s ease, transform .25s ease" }}>
+                                        <span className="w-5 text-right text-w-muted/60 select-none">{i + 1}</span>
+                                        <span className="text-w-fg whitespace-nowrap">{line.code}</span>
+                                        <span className="text-w-muted whitespace-nowrap">{`// ${line.share}%`}</span>
+                                    </div>
+                                );
+                            })}
+                            {visible < lines.length && !reduced && (
+                                <div className="flex items-start gap-3 pl-2">
+                                    <span className="w-5 text-right text-w-muted/60 select-none">{visible + 1}</span>
+                                    <span className="w-[2px] h-5 bg-w-accent animate-pulse" />
+                                </div>
+                            )}
+                        </div>
+                        <div className="text-w-fg mt-2">];</div>
+                    </div>
+
+                    {/* proportional stripe */}
+                    <div className="flex h-1.5 w-full">
+                        {lines.map((line, i) => (
+                            <div key={line.lang} style={{ width: `${Math.max(2, line.share)}%`, background: i % 2 === 0 ? "var(--w-accent)" : "var(--w-accent2)", opacity: 0.85 - i * 0.1 }} />
+                        ))}
+                        {lines.length === 0 && <div className="flex-1 bg-w-line" />}
+                    </div>
                 </div>
             </motion.div>
         </div>
