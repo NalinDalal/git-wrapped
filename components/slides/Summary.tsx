@@ -1,12 +1,39 @@
 "use client";
 import { motion } from "motion/react";
-import { useState, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useRef, useCallback, type ReactNode } from "react";
 import { toPng } from "html-to-image";
 import { Download } from "lucide-react";
 import type { GitHubStats } from "@/types/github";
 import { getWrappedYear } from "@/wrapped.config";
 import { useTheme } from "@/components/ThemeProvider";
 import { useCopy } from "@/lib/useCopy";
+
+function Stamp({
+    children,
+    delay = 0,
+    rotate = -6,
+    className = "",
+}: {
+    children: ReactNode;
+    delay?: number;
+    rotate?: number;
+    className?: string;
+}) {
+    return (
+        <motion.div
+            initial={{ opacity: 0, scale: 2.6, rotate: rotate - 10, y: -18 }}
+            animate={{ opacity: 1, scale: 1, rotate, y: 0 }}
+            transition={{
+                default: { type: "spring", stiffness: 760, damping: 26, mass: 0.7, delay },
+                opacity: { duration: 0.06, delay },
+            }}
+            style={{ transformOrigin: "center center" }}
+            className={className}
+        >
+            {children}
+        </motion.div>
+    );
+}
 
 export default function Summary({ stats }: { stats: GitHubStats }) {
     const [mode, setMode] = useState<"card" | "receipt">("card");
@@ -89,26 +116,36 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                     <div ref={cardRef} className="min-h-[min(72vh,560px)] bg-w-surface border border-w-line rounded-[var(--w-radius)] p-7 md:p-8 flex flex-col justify-between gap-4">
 
                         {/* Header */}
-                        <div className="flex items-center gap-3 pb-2">
-                            <div className="w-12 h-12 bg-w-fg rounded-[calc(var(--w-radius)/1.5)] flex items-center justify-center">
-                                <svg className="w-6 h-6 text-w-bg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-                                </svg>
+                        <div className="flex items-start justify-between gap-3 pb-2">
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 bg-w-fg rounded-[calc(var(--w-radius)/1.5)] flex items-center justify-center">
+                                    <svg className="w-6 h-6 text-w-bg" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 className="font-display text-xl text-w-fg leading-tight">Git Wrapped</h2>
+                                    <p className="font-mono text-xs text-w-muted uppercase tracking-[0.2em]">{getWrappedYear(stats)} Edition</p>
+                                    {stats.username && (
+                                        <p className="font-mono text-sm text-w-accent mt-1">@{stats.username}</p>
+                                    )}
+                                </div>
                             </div>
-                            <div>
-                                <h2 className="font-display text-xl text-w-fg leading-tight">Git Wrapped</h2>
-                                <p className="font-mono text-xs text-w-muted uppercase tracking-[0.2em]">{getWrappedYear(stats)} Edition</p>
-                                {stats.username && (
-                                    <p className="font-mono text-sm text-w-accent mt-1">@{stats.username}</p>
-                                )}
-                            </div>
+                            <Stamp delay={0.75} rotate={-7} className="shrink-0 mt-1">
+                                <div className="border-2 border-w-accent/80 text-w-accent rounded-[4px] px-2.5 py-1.5 bg-w-accent/[0.06]">
+                                    <p className="font-mono text-[9px] font-black uppercase tracking-[0.22em] leading-none">Year</p>
+                                    <p className="font-display text-base leading-none mt-1 tracking-wide">COMPLETE</p>
+                                </div>
+                            </Stamp>
                         </div>
 
                         {/* Stats grid */}
                         <div className="grid grid-cols-2 gap-4 py-4">
                             <div className="col-span-2 p-5 bg-w-fg/5 rounded-[var(--w-radius)]">
                                 <p className="font-mono text-w-muted text-xs uppercase tracking-wider mb-2">Total Contributions</p>
-                                <p className="font-stat stat-fluid tabular-nums text-4xl text-w-fg leading-none">{(stats.totalCommits ?? 0).toLocaleString()}</p>
+                                <Stamp delay={0.2} rotate={-2} className="inline-block">
+                                    <p className="font-stat stat-fluid tabular-nums text-4xl text-w-fg leading-none">{(stats.totalCommits ?? 0).toLocaleString()}</p>
+                                </Stamp>
                             </div>
 
                             <div className="p-4 bg-w-fg/5 rounded-[var(--w-radius)]">
@@ -120,7 +157,9 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
 
                             <div className="p-4 bg-w-fg/5 rounded-[var(--w-radius)]">
                                 <p className="font-mono text-w-muted text-xs uppercase tracking-wider mb-2">Best Streak</p>
-                                <p className="text-xl font-bold text-w-fg tabular-nums">{stats.longestStreak} days</p>
+                                <Stamp delay={0.45} rotate={2} className="inline-block">
+                                    <p className="text-xl font-bold text-w-fg tabular-nums">{stats.longestStreak} days</p>
+                                </Stamp>
                             </div>
                         </div>
 
@@ -158,9 +197,11 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                                     {stats.archetype.name}
                                 </p>
                             )}
-                            <div className="inline-block px-4 py-1.5 rounded-full bg-w-accent text-w-on-accent font-mono font-bold text-xs uppercase tracking-wider mb-3">
-                                {stats.commitRank}
-                            </div>
+                            <Stamp delay={1.0} rotate={-3} className="inline-block mb-3">
+                                <div className="inline-block px-4 py-1.5 rounded-full bg-w-accent text-w-on-accent font-mono font-bold text-xs uppercase tracking-wider">
+                                    {stats.commitRank}
+                                </div>
+                            </Stamp>
                             <p className="text-w-muted text-xs">Wrapped for developers</p>
                         </div>
                     </div>
@@ -182,16 +223,23 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                             <h2 className="font-display text-2xl uppercase tracking-tight">Git Wrapped</h2>
                             <p className="text-xs uppercase">{getWrappedYear(stats)} Order #001</p>
                             <p className="text-xs">Served to: @{stats.username || "developer"}</p>
+                            <Stamp delay={0.75} rotate={-6} className="inline-block mt-3">
+                                <span className="inline-block border border-w-paper-ink/60 px-2 py-1 text-[10px] font-black uppercase tracking-[0.2em]">Year Complete</span>
+                            </Stamp>
                         </div>
 
                         <div className="border-t-2 border-dashed border-w-paper-ink/20 py-4 space-y-2 text-sm uppercase">
-                            <div className="flex justify-between">
+                            <div className="flex justify-between items-center">
                                 <span>Total Commits</span>
-                                <span className="font-bold tabular-nums">{stats.totalCommits}</span>
+                                <Stamp delay={0.2} rotate={-2} className="inline-block">
+                                    <span className="font-bold tabular-nums">{stats.totalCommits}</span>
+                                </Stamp>
                             </div>
-                            <div className="flex justify-between">
+                            <div className="flex justify-between items-center">
                                 <span>Day Streak</span>
-                                <span className="font-bold tabular-nums">{stats.longestStreak}</span>
+                                <Stamp delay={0.45} rotate={2} className="inline-block">
+                                    <span className="font-bold tabular-nums">{stats.longestStreak}</span>
+                                </Stamp>
                             </div>
                             <div className="flex justify-between">
                                 <span>Active Month</span>
@@ -214,7 +262,9 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                         </div>
 
                         <div className="border-t-2 border-dashed border-w-paper-ink/20 pt-4 pb-6 text-center">
-                            <p className="text-3xl font-black">{stats.commitRank}</p>
+                            <Stamp delay={1.0} rotate={-4} className="inline-block">
+                                <p className="text-3xl font-black">{stats.commitRank}</p>
+                            </Stamp>
                             <p className="text-[10px] mt-2">{copy.receiptFooter}</p>
                             <div className="mt-4 flex items-end justify-center gap-4">
                                 <div className="opacity-80">
