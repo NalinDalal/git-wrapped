@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CustomizePanel from "@/components/CustomizePanel";
 import { useRouter } from "next/navigation";
-import type { ThemeId, WrappedConfig } from "@/types/wrapped";
+import type { ThemeId, WorldId, WrappedConfig } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
 import { defaultWrappedConfig, getWrappedYear } from "@/wrapped.config";
+import { WORLD_META } from "@/lib/worldModel";
 import { Github, Play, Settings2 } from "lucide-react";
 import ThemeProvider from "@/components/ThemeProvider";
 import ThemeBackdrop from "@/components/ThemeBackdrop";
@@ -21,6 +22,7 @@ export default function Home() {
     const [error, setError] = useState<string | null>(null);
     const [showCustomize, setShowCustomize] = useState(false);
     const [theme, setTheme] = useState<ThemeId>(defaultWrappedConfig.theme);
+    const [world, setWorld] = useState<WorldId>(defaultWrappedConfig.world);
     const router = useRouter();
     const wrappedYear = getWrappedYear(stats ?? undefined);
 
@@ -163,6 +165,9 @@ export default function Home() {
                                 <div className="space-y-2">
                                     <h2 className="text-3xl font-bold">Your Year in Code</h2>
                                     <p className="text-white/50">Ready to watch your story?</p>
+                                    <p className="text-white/40 text-sm">
+                                        World: <span className="text-white/70">{WORLD_META[world].name}</span> — {WORLD_META[world].tagline}
+                                    </p>
                                 </div>
 
                                 <div className="flex flex-col gap-3">
@@ -170,7 +175,7 @@ export default function Home() {
                                     {!showCustomize ? (
                                         <>
                                             <Button
-                                                onClick={() => handleGenerate({ ...defaultWrappedConfig, theme, slides: ["totalCommits", "commitRank", "archetype", "codingHour", "commitWords", "commitTypes", "pullRequests", "yearOverYear", "summary"] })}
+                                                onClick={() => handleGenerate({ ...defaultWrappedConfig, theme, world, slides: ["intro", "totalCommits", "commitRank", "archetype", "codingHour", "commitTypes", "pullRequests", "yearOverYear", "world", "summary"] })}
                                                 className="h-14 text-lg bg-white text-black hover:bg-gray-200 rounded-xl font-bold flex items-center gap-2 justify-center group"
                                             >
                                                 <Play className="w-5 h-5 fill-current group-hover:scale-110 transition-transform" />
@@ -195,7 +200,7 @@ export default function Home() {
                                                 <h3 className="font-semibold">Story Settings</h3>
                                                 <button onClick={() => setShowCustomize(false)} className="text-xs text-white/50 hover:text-white" aria-label="Close settings">Close</button>
                                             </div>
-                                            <CustomizePanel onGenerate={handleGenerate} theme={theme} onThemeChange={setTheme} />
+                                            <CustomizePanel onGenerate={handleGenerate} theme={theme} onThemeChange={setTheme} world={world} onWorldChange={setWorld} />
                                         </motion.div>
                                     )}
                                 </div>

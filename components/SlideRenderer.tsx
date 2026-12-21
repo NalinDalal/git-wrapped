@@ -10,22 +10,24 @@ import MostActiveDay from "./slides/MostActiveDay";
 import MostActiveMonth from "./slides/MostActiveMonth";
 import StarsEarned from "./slides/StarsEarned";
 import Heatmap from "./slides/Heatmap";
+import World from "./slides/World";
 import CodingHour from "./slides/CodingHour";
 import CommitWords from "./slides/CommitWords";
 import CommitTypes from "./slides/CommitTypes";
 import PullRequests from "./slides/PullRequests";
 import YearOverYear from "./slides/YearOverYear";
 import Archetype from "./slides/Archetype";
-import { WrappedSlide } from "@/types/wrapped";
+import { WrappedSlide, type WrappedConfig } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
 
 interface SlideRendererProps {
     slide: WrappedSlide;
     stats: GitHubStats;
+    config?: WrappedConfig;
     onNext?: () => void;
 }
 
-export default function SlideRenderer({ slide, stats, onNext }: SlideRendererProps) {
+export default function SlideRenderer({ slide, stats, config, onNext }: SlideRendererProps) {
     const common = { stats, onNext };
 
     switch (slide) {
@@ -53,6 +55,8 @@ export default function SlideRenderer({ slide, stats, onNext }: SlideRendererPro
             return <Achievements {...common} />;
         case "heatmap":
             return <Heatmap {...common} />;
+        case "world":
+            return <World stats={stats} worldId={config?.world} />;
         case "codingHour":
             return <CodingHour {...common} />;
         case "commitWords":

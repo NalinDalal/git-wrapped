@@ -16,6 +16,7 @@ import MusicVisualizer from "@/components/MusicVisualizer";
 import ThemeCornerAccents from "@/components/ThemeCornerAccents";
 
 const SLIDE_DURATION = 5000;
+const WORLD_SLIDE_DURATION = 18000;
 const SWIPE_THRESHOLD = 50;
 type AudioTrack = {
     id: string;
@@ -141,6 +142,8 @@ export default function WrappedPage() {
                 router.push("/");
                 return;
             }
+            // Back-compat: older configs have no world field.
+            if (!parsed.config.world || parsed.config.world === "forest") parsed.config.world = "towers";
             queueMicrotask(() => setData(parsed));
         } catch (e) {
             console.error(e);
@@ -255,17 +258,19 @@ export default function WrappedPage() {
     // Auto-advance timer
     useEffect(() => {
         if (!data || isPaused || isFinished) return;
+        const currentSlide = data.config.slides[currentSlideIndex];
+        const duration = currentSlide === "world" ? WORLD_SLIDE_DURATION : SLIDE_DURATION;
 
         const loop = () => {
             const now = Date.now();
             const elapsed = now - startTimeRef.current - pausedTimeRef.current;
-            const progress = Math.min((elapsed / SLIDE_DURATION) * 100, 100);
+            const progress = Math.min((elapsed / duration) * 100, 100);
 
             if (progressRef.current) {
                 progressRef.current.style.width = `${progress}%`;
             }
 
-            if (elapsed >= SLIDE_DURATION) {
+            if (elapsed >= duration) {
                 goToNext();
             } else {
                 animationFrameRef.current = requestAnimationFrame(loop);
@@ -464,7 +469,7 @@ export default function WrappedPage() {
                                 <button
                                     onClick={handleNativeShare}
                                     onPointerDown={(e) => e.stopPropagation()}
-                                    className="flex items-center gap-2 px-4 py-2.5 bg-w-fg/10 text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
+                                    className="flex items-center gap-2 px-4 py-2.5 bg-transparent text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/10 transition-colors"
                                 >
                                     <Share2 className="w-4 h-4" />
                                     Share
@@ -473,7 +478,7 @@ export default function WrappedPage() {
                             <button
                                 onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank")}
                                 onPointerDown={(e) => e.stopPropagation()}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-w-fg/10 text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
+                                className="flex items-center gap-2 px-4 py-2.5 bg-transparent text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/10 transition-colors"
                             >
                                 <Twitter className="w-4 h-4" />
                                 Twitter
@@ -481,7 +486,7 @@ export default function WrappedPage() {
                             <button
                                 onClick={handleCopyLink}
                                 onPointerDown={(e) => e.stopPropagation()}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-w-fg/10 text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/20 transition-colors border border-w-line"
+                                className="flex items-center gap-2 px-4 py-2.5 bg-transparent text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/10 transition-colors"
                             >
                                 {copied ? <Check className="w-4 h-4 text-w-accent" /> : <Link className="w-4 h-4" />}
                                 {copied ? "Copied" : "Copy"}
@@ -625,6 +630,7 @@ export default function WrappedPage() {
                             <SlideRenderer
                                 slide={data.config.slides[currentSlideIndex]}
                                 stats={data.stats}
+                                config={data.config}
                                 onNext={goToNext}
                             />
                         </motion.div>

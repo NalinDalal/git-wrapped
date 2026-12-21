@@ -11,6 +11,7 @@ export type WrappedSlide =
     | "persona"
     | "achievements"
     | "heatmap"
+    | "world"
     | "codingHour"
     | "commitWords"
     | "commitTypes"
@@ -28,8 +29,11 @@ export type ThemeId =
     | "michael"
     | "odyssey";
 
+export type WorldId = "towers" | "matrix" | "cyberpunk" | "galaxy";
+
 export interface WrappedConfig {
     theme: ThemeId;
+    world: WorldId;
     slides: WrappedSlide[];
     animations: "smooth" | "fast" | "none";
     showHeatmap: boolean;

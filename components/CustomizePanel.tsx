@@ -3,15 +3,18 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
-import type { ThemeId, WrappedConfig, WrappedSlide } from "@/types/wrapped";
+import type { ThemeId, WorldId, WrappedConfig, WrappedSlide } from "@/types/wrapped";
 import { defaultWrappedConfig } from "@/wrapped.config";
 import { THEME_LIST } from "@/lib/themes";
+import { WORLD_LIST, WORLD_META } from "@/lib/worldModel";
 import ThemeProvider from "@/components/ThemeProvider";
 
 interface Props {
     onGenerate: (config: WrappedConfig) => void;
     theme: ThemeId;
     onThemeChange: (theme: ThemeId) => void;
+    world: WorldId;
+    onWorldChange: (world: WorldId) => void;
 }
 
 // All available slide types for the wrapped story
@@ -23,7 +26,6 @@ const ALL_SLIDES: { id: WrappedSlide; label: string }[] = [
     { id: "mostActiveDay", label: "Most Active Day" },
     { id: "mostActiveMonth", label: "Most Active Month" },
     { id: "longestStreak", label: "Best Streak" },
-    { id: "starsEarned", label: "Stars Earned" },
     { id: "persona", label: "Persona Identity" },
     { id: "archetype", label: "Archetype & Year in One Line" },
     { id: "codingHour", label: "Coding Hour Clock" },
@@ -32,11 +34,11 @@ const ALL_SLIDES: { id: WrappedSlide; label: string }[] = [
     { id: "pullRequests", label: "Pull Requests & Issues" },
     { id: "yearOverYear", label: "Year Over Year" },
     { id: "achievements", label: "Achievements" },
-    { id: "heatmap", label: "Contribution Heatmap" },
+    { id: "world", label: "World (your year as a place)" },
     { id: "summary", label: "Summary Card" },
 ];
 
-export default function CustomizePanel({ onGenerate, theme, onThemeChange }: Props) {
+export default function CustomizePanel({ onGenerate, theme, onThemeChange, world, onWorldChange }: Props) {
     // Default to selecting all slides
     const [slides, setSlides] = useState<WrappedSlide[]>(ALL_SLIDES.map(s => s.id));
 
@@ -50,6 +52,32 @@ export default function CustomizePanel({ onGenerate, theme, onThemeChange }: Pro
 
     return (
         <div className="space-y-6">
+            <div className="space-y-2">
+                <label className="text-xs font-bold text-white/40 uppercase tracking-wider">
+                    World
+                </label>
+                <div className="grid gap-2" role="group" aria-label="World visualization">
+                    {WORLD_LIST.map((id) => {
+                        const meta = WORLD_META[id];
+                        const selected = world === id;
+                        return (
+                            <button
+                                key={id}
+                                type="button"
+                                onClick={() => onWorldChange(id)}
+                                aria-pressed={selected}
+                                className={`text-left p-3 rounded-xl border transition-colors ${
+                                    selected ? "border-white bg-white/10 ring-2 ring-white/30" : "border-white/10 hover:border-white/30 bg-transparent"
+                                }`}
+                            >
+                                <p className="font-medium text-sm text-white">{meta.name}</p>
+                                <p className="text-[11px] text-white/50 mt-0.5">{meta.tagline}</p>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
             <div className="space-y-2">
                 <label className="text-xs font-bold text-white/40 uppercase tracking-wider">
                     Theme
@@ -118,7 +146,7 @@ export default function CustomizePanel({ onGenerate, theme, onThemeChange }: Pro
 
             <Button
                 className="w-full h-12 bg-white text-black hover:bg-gray-200 font-bold rounded-xl"
-                onClick={() => onGenerate({ ...defaultWrappedConfig, theme, slides })}
+                onClick={() => onGenerate({ ...defaultWrappedConfig, theme, world, slides })}
                 disabled={slides.length === 0}
             >
                 Generate Story

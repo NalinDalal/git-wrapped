@@ -15,6 +15,7 @@ export function getWrappedYear(stats?: Pick<GitHubStats, "year">): number {
 
 export const defaultWrappedConfig: WrappedConfig = {
     theme: "neon",
+    world: "towers",
     slides: [
         "intro",
         "totalCommits",
@@ -29,8 +30,7 @@ export const defaultWrappedConfig: WrappedConfig = {
         "mostActiveDay",
         "mostActiveMonth",
         "longestStreak",
-        "heatmap",
-        "starsEarned",
+        "world",
         "summary",
     ],
     animations: "smooth",
