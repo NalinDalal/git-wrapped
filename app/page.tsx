@@ -161,6 +161,10 @@ export default function Home() {
                                     {error}
                                 </motion.p>
                             )}
+
+                            <p className="text-xs text-white/25 pt-2">
+                                Made by <span className="text-white/45">nerdev</span>
+                            </p>
                         </motion.div>
                     ) : (
                         <motion.div

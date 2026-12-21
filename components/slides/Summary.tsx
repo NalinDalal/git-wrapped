@@ -202,7 +202,7 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                                     {stats.commitRank}
                                 </div>
                             </Stamp>
-                            <p className="text-w-muted text-xs">Wrapped for developers</p>
+                            <p className="text-w-muted text-xs">Made by <span className="text-w-fg/70">nerdev</span></p>
                         </div>
                     </div>
                 </motion.div>
@@ -266,6 +266,7 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                                 <p className="text-3xl font-black">{stats.commitRank}</p>
                             </Stamp>
                             <p className="text-[10px] mt-2">{copy.receiptFooter}</p>
+                            <p className="text-[10px] mt-1 text-w-paper-ink/60">Made by nerdev</p>
                             <div className="mt-4 flex items-end justify-center gap-4">
                                 <div className="opacity-80">
                                     <div className="h-8 w-36 flex gap-1 justify-center">
