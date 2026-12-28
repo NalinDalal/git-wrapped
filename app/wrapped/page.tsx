@@ -7,7 +7,7 @@ import SlideRenderer from "@/components/SlideRenderer";
 import {X, Pause, RotateCcw, Home, Share2, Twitter, Link, Check, Volume2, VolumeX} from "lucide-react";
 import type { WrappedConfig } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
-import { getWrappedYear } from "@/wrapped.config";
+import { getWrappedYear, STATS_VERSION } from "@/wrapped.config";
 import { getTheme, resolveCopy } from "@/lib/themes";
 import ThemeProvider from "@/components/ThemeProvider";
 import ThemeBackdrop from "@/components/ThemeBackdrop";
@@ -137,7 +137,7 @@ export default function WrappedPage() {
                 config: JSON.parse(config),
             };
             // Invalidate stale payloads from older builds (missing real monthly contributions / old sampled data).
-            if (parsed.stats?.statsVersion !== 4 || !Array.isArray(parsed.stats?.monthlyContributions)) {
+            if (parsed.stats?.statsVersion !== STATS_VERSION || !Array.isArray(parsed.stats?.monthlyContributions)) {
                 sessionStorage.removeItem("wrappedStats");
                 router.push("/");
                 return;

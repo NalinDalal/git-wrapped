@@ -11,7 +11,7 @@ import type {
 } from "@/types/github";
 import { analyzeCommits, type CommitSearchItem } from "@/lib/commitAnalysis";
 import { buildArchetypeAndLine } from "@/lib/archetype";
-import { WRAPPED_YEAR } from "@/wrapped.config";
+import { STATS_VERSION, WRAPPED_YEAR } from "@/wrapped.config";
 
 const FIRST_GITHUB_YEAR = 2008;
 
@@ -23,7 +23,6 @@ const RATE_LIMIT_MAX = 10;
 // hammer the GitHub search API (which has a strict secondary rate limit).
 const STATS_CACHE_TTL = 10 * 60_000;
 const STATS_CACHE_MAX = 500;
-const STATS_VERSION = 5;
 const statsCache = new Map<string, { data: GitHubStats; expires: number }>();
 
 function checkRateLimit(ip: string): boolean {

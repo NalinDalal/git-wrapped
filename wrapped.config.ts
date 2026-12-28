@@ -8,6 +8,9 @@ import type { GitHubStats } from "./types/github";
  */
 export const WRAPPED_YEAR = 2026;
 
+/** Bump when the stats payload shape/semantics change to invalidate stale cache/session data. */
+export const STATS_VERSION = 5;
+
 /** Year to display for a set of stats, falling back to the edition year. */
 export function getWrappedYear(stats?: Pick<GitHubStats, "year">): number {
     return stats?.year ?? WRAPPED_YEAR;
