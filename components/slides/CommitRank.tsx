@@ -84,7 +84,7 @@ export default function CommitRank({ stats }: { stats: GitHubStats }) {
                     <div className="h-full flex flex-col justify-between p-10 relative z-10">
                         <div className="flex justify-between items-start">
                             <div>
-                                <p className="font-mono text-xs uppercase tracking-[0.25em] text-w-muted font-bold">Rank</p>
+                                <p className="font-mono text-xs uppercase tracking-[0.25em] text-w-muted font-bold">Milestone</p>
                                 <p className="font-mono text-sm text-w-muted">#{getWrappedYear(stats)}</p>
                             </div>
                             <div className="text-right">

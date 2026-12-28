@@ -44,13 +44,13 @@ export interface MonthlyMood {
 export interface CommitAnalysis {
   /** Number of commits sampled with the GitHub commit search API. */
   sampleSize: number;
-  /** Commit counts for each hour of the day (author-local hour), length 24. */
+  /** Commit counts for each UTC hour of the day (from commit timestamps), length 24. */
   hours: number[];
-  /** Hour with the most commits, or -1 when there are no commits. */
+  /** Hour with the most commits (UTC), or -1 when there are no commits. */
   peakHour: number;
-  /** "Night Owl" | "Early Bird" | "9-to-5er" | ... */
+  /** "Night Owl" | "Early Bird" | "9-to-5er" | ... (based on UTC peak hour). */
   timeLabel: string;
-  /** Share of commits made on Saturday/Sunday, 0..1. */
+  /** Share of commits made on Saturday/Sunday (UTC), 0..1. */
   weekendShare: number;
   topWords: WordCount[];
   messageCounts: {

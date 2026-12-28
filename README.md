@@ -19,7 +19,7 @@ Each slide is a self-contained, animated component:
 |---|---|
 | `intro` | Animated GitHub logo + username reveal |
 | `totalCommits` | Total contributions with animated counter, plus total commits and days of coding |
-| `commitRank` | Percentile ranking based on commit count |
+| `commitRank` | Contribution milestone badge based on your yearly total |
 | `topLanguages` | Top 3 languages from your repos |
 | `mostActiveDay` | Most active weekday, plus the calendar date with the most contributions |
 | `mostActiveMonth` | Month with highest activity |
@@ -27,7 +27,7 @@ Each slide is a self-contained, animated component:
 | `starsEarned` | Total stars across all repos |
 | `persona` | Assigns a character class based on your stats |
 | `archetype` | New year archetype (e.g. The 3 AM Shipper, The Refactorer) plus a one-sentence year summary |
-| `codingHour` | 24-hour clock of when you commit, with Night Owl / Early Bird / 9-to-5er label, weekend share, and longest session |
+| `codingHour` | 24-hour UTC clock of when you commit (from commit timestamps), with Night Owl / Early Bird / 9-to-5er label, weekend share, and longest session |
 | `commitWords` | Commit-message word cloud, "fix / wip / final / asdf / please work" counts, and monthly emotional arc |
 | `commitTypes` | Conventional-commit donut (`feat:`, `fix:`, `chore:`, …) and share of prefixed commits |
 | `pullRequests` | PRs opened, merged, reviewed, issues closed, and median time to merge |
@@ -47,7 +47,7 @@ Based on your stats, you get assigned a persona:
 - **The Ghost** - fewer than 50 commits
 - **The Fixer** - everyone else
 
-Plus unlockable badges: Wildfire (14+ day streak), Polyglot (5+ languages), Weekend Warrior (most active on Sat/Sun), Stargazer (earned a star), Top 1% (elite commit count).
+Plus unlockable badges: Wildfire (14+ day streak), Polyglot (5+ languages), Weekend Warrior (most active on Sat/Sun), Stargazer (earned a star), Top Tier (high contribution total).
 
 ## Stack
 

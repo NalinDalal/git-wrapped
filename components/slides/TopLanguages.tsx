@@ -62,7 +62,7 @@ export default function TopLanguages({ stats }: { stats: GitHubStats }) {
                                     <div key={line.lang} className="flex items-start gap-3 pl-2" style={{ opacity: shown ? 1 : 0, transform: shown ? "translateY(0)" : "translateY(4px)", transition: "opacity .25s ease, transform .25s ease" }}>
                                         <span className="w-5 text-right text-w-muted/60 select-none">{i + 1}</span>
                                         <span className="text-w-fg whitespace-nowrap">{line.code}</span>
-                                        <span className="text-w-muted whitespace-nowrap">{`// ${line.share}%`}</span>
+                                        <span className="text-w-muted whitespace-nowrap">{`// ${line.count} repo${line.count === 1 ? "" : "s"}`}</span>
                                     </div>
                                 );
                             })}
@@ -84,6 +84,9 @@ export default function TopLanguages({ stats }: { stats: GitHubStats }) {
                         {lines.length === 0 && <div className="flex-1 bg-w-line" />}
                     </div>
                 </div>
+                <p className="font-mono text-[10px] text-w-muted mt-3 text-center">
+                    Based on primary languages across your most-starred repos (not year-specific code volume).
+                </p>
             </motion.div>
         </div>
     );

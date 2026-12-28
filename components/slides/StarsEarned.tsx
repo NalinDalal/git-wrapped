@@ -22,7 +22,7 @@ export default function StarsEarned({ stats }: { stats: GitHubStats }) {
                     </div>
                 </motion.div>
 
-                <SlideEyebrow className="mb-4">Stars earned</SlideEyebrow>
+                <SlideEyebrow className="mb-4">Repository stars</SlideEyebrow>
 
                 <h1 className="font-stat stat-fluid tabular-nums text-[clamp(4rem,16vw,9rem)] text-w-fg tracking-tight leading-none">
                     <Counter value={stars} />
@@ -34,7 +34,7 @@ export default function StarsEarned({ stats }: { stats: GitHubStats }) {
                     transition={{ delay: 0.4 }}
                     className="mt-6 text-2xl text-w-muted font-light"
                 >
-                    Stars across repositories
+                    Total stars across your public repositories
                 </motion.p>
             </div>
         </div>

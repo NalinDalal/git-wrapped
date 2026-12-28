@@ -56,8 +56,6 @@ const CONVENTIONAL_TYPES = new Set([
     "build", "ci", "revert", "wip", "security", "deps",
 ]);
 
-const LOCAL_HOUR_RE = /T(\d{2}):/;
-const LOCAL_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 const CONVENTIONAL_RE = /^([a-zA-Z]+)(?:\([^)]*\))?!?:\s/;
 const SESSION_GAP_MS = 2 * 60 * 60 * 1000;
 
@@ -66,21 +64,19 @@ const MONTH_LABELS = [
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ] as const;
 
-function localHour(iso: string): number | null {
-    const match = LOCAL_HOUR_RE.exec(iso);
-    if (!match) return null;
-    const hour = Number(match[1]);
-    return hour >= 0 && hour <= 23 ? hour : null;
+// Timezone policy: use UTC from commit timestamps. GitHub returns author dates as
+// ISO 8601 (often UTC "Z"); we normalize to UTC so the hour/day are consistent and
+// explicitly labeled, rather than implying viewer-local time.
+function utcHour(iso: string): number | null {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.getUTCHours();
 }
 
-function localDate(iso: string): { month: number; dayOfWeek: number } | null {
-    const match = LOCAL_DATE_RE.exec(iso);
-    if (!match) return null;
-    const year = Number(match[1]);
-    const monthIndex = Number(match[2]) - 1;
-    const day = Number(match[3]);
-    const dayOfWeek = new Date(Date.UTC(year, monthIndex, day)).getUTCDay();
-    return { month: monthIndex, dayOfWeek };
+function utcDate(iso: string): { month: number; dayOfWeek: number } | null {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    return { month: d.getUTCMonth(), dayOfWeek: d.getUTCDay() };
 }
 
 /** Label for the hour-of-day histogram peak. */
@@ -110,10 +106,10 @@ export function analyzeCommits(items: CommitSearchItem[]): CommitAnalysis {
         const date = item.commit?.author?.date ?? "";
         const title = rawMessage.split("\n")[0] ?? "";
 
-        const hour = localHour(date);
+        const hour = utcHour(date);
         if (hour !== null) hours[hour]++;
 
-        const local = localDate(date);
+        const local = utcDate(date);
         if (local) {
             if (local.dayOfWeek === 0 || local.dayOfWeek === 6) weekendCommits++;
             monthlyTotals[local.month]++;
