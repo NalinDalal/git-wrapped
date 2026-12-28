@@ -506,10 +506,13 @@ export async function GET(request: Request): Promise<NextResponse> {
       .sort((a, b) => b.total - a.total || b.commits - a.commits || a.name.localeCompare(b.name))
       .slice(0, 5);
 
+    const representedRepos = [...repoMap.values()];
     const repoStats = {
-      totalActiveRepos: repoMap.size,
-      newRepos: [...repoMap.values()].filter((r) => r.createdAt.startsWith(`${year}-`)).length,
-      maintainedRepos: [...repoMap.values()].filter((r) => !r.createdAt.startsWith(`${year}-`)).length,
+      // Authoritative year-scoped count from GitHub; repoMap is limited to top 100 per category.
+      totalActiveRepos: userData.contributionsCollection.totalRepositoryContributions || repoMap.size,
+      newRepos: representedRepos.filter((r) => r.createdAt.startsWith(`${year}-`)).length,
+      maintainedRepos: representedRepos.filter((r) => !r.createdAt.startsWith(`${year}-`)).length,
+      representedRepos: repoMap.size,
     };
 
     // Year-over-year comparison against the previous calendar year.

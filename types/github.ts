@@ -171,9 +171,12 @@ export interface RepoActivity {
 }
 
 export interface RepoYearStats {
+  /** Total repositories contributed to in the year (GitHub contributionsCollection). */
   totalActiveRepos: number;
+  /** New/maintained counts are based on repositories represented in the top-category fetch (max 100/category). */
   newRepos: number;
   maintainedRepos: number;
+  representedRepos?: number;
 }
 
 export interface GitHubStats {
