@@ -94,9 +94,10 @@ export default function TopRepos({ stats }: { stats: GitHubStats }) {
                         </div>
                     </div>
                 )}
-                {partial && (
+                {repoStats?.representedRepos !== undefined && repoStats.totalActiveRepos > 0 && (
                     <p className="font-mono text-[10px] text-w-muted mt-3">
-                        Top repos ranked from up to 100 repos per contribution category; new/maintained counts reflect repos shown.
+                        {repoStats.representedRepos} of {repoStats.totalActiveRepos} active repos represented in ranking
+                        {partial ? "; new/maintained counts reflect repos shown." : "."}
                     </p>
                 )}
             </motion.div>

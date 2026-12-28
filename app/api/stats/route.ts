@@ -11,6 +11,7 @@ import type {
 } from "@/types/github";
 import { analyzeCommits, type CommitSearchItem } from "@/lib/commitAnalysis";
 import { buildArchetypeAndLine } from "@/lib/archetype";
+import { aggregateRepoActivity } from "@/lib/repoActivity";
 import { STATS_VERSION, WRAPPED_YEAR } from "@/wrapped.config";
 
 const FIRST_GITHUB_YEAR = 2008;
@@ -471,49 +472,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     const sortedWeeks = contributionDays.length / 7 || 1;
 
     // Year-scoped repository activity (from contributionsCollection).
-    const repoMap = new Map<string, {
-      name: string; owner: string; url: string; commits: number; pullRequests: number; issues: number;
-      language: string | null; stars: number; createdAt: string;
-    }>();
-    const upsertRepo = (node: { contributions: { totalCount: number }; repository: { name: string; owner: { login: string }; url: string; stargazerCount: number; createdAt: string; primaryLanguage: { name: string } | null } }, field: "commits" | "pullRequests" | "issues") => {
-      const repo = node.repository;
-      const key = `${repo.owner.login}/${repo.name}`.toLowerCase();
-      const existing = repoMap.get(key) ?? {
-        name: repo.name,
-        owner: repo.owner.login,
-        url: repo.url,
-        commits: 0,
-        pullRequests: 0,
-        issues: 0,
-        language: repo.primaryLanguage?.name ?? null,
-        stars: repo.stargazerCount ?? 0,
-        createdAt: repo.createdAt,
-      };
-      existing[field] += node.contributions.totalCount;
-      if (!existing.language && repo.primaryLanguage?.name) existing.language = repo.primaryLanguage.name;
-      repoMap.set(key, existing);
-    };
-    for (const node of userData.contributionsCollection.commitContributionsByRepository ?? []) upsertRepo(node, "commits");
-    for (const node of userData.contributionsCollection.pullRequestContributionsByRepository ?? []) upsertRepo(node, "pullRequests");
-    for (const node of userData.contributionsCollection.issueContributionsByRepository ?? []) upsertRepo(node, "issues");
-
-    const topRepositories = [...repoMap.values()]
-      .map((repo) => ({
-        ...repo,
-        total: repo.commits + repo.pullRequests + repo.issues,
-        isNewThisYear: repo.createdAt.startsWith(`${year}-`),
-      }))
-      .sort((a, b) => b.total - a.total || b.commits - a.commits || a.name.localeCompare(b.name))
-      .slice(0, 5);
-
-    const representedRepos = [...repoMap.values()];
-    const repoStats = {
-      // Authoritative year-scoped count from GitHub; repoMap is limited to top 100 per category.
-      totalActiveRepos: userData.contributionsCollection.totalRepositoryContributions || repoMap.size,
-      newRepos: representedRepos.filter((r) => r.createdAt.startsWith(`${year}-`)).length,
-      maintainedRepos: representedRepos.filter((r) => !r.createdAt.startsWith(`${year}-`)).length,
-      representedRepos: repoMap.size,
-    };
+    const { topRepositories, repoStats } = aggregateRepoActivity({
+      year,
+      totalRepositoryContributions: userData.contributionsCollection.totalRepositoryContributions,
+      commitRepos: userData.contributionsCollection.commitContributionsByRepository ?? [],
+      pullRequestRepos: userData.contributionsCollection.pullRequestContributionsByRepository ?? [],
+      issueRepos: userData.contributionsCollection.issueContributionsByRepository ?? [],
+      limit: 5,
+    });
 
     // Year-over-year comparison against the previous calendar year.
     let yearOverYear: YearOverYear | undefined;
