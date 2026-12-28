@@ -383,6 +383,10 @@ export default function WrappedPage() {
         const shareText = `I made ${data.stats.totalCommits.toLocaleString()} contributions in ${wrappedYear} on GitHub! My rank: ${data.stats.rankTitle}\n\nCheck out Git Wrapped:`;
         const shareUrl = typeof window !== "undefined" ? window.location.origin : "";
 
+        // LinkedIn and Facebook share URLs
+        const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+        const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+
         const handleNativeShare = async () => {
             if (navigator.share) {
                 try {
@@ -395,9 +399,13 @@ export default function WrappedPage() {
             try {
                 await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
                 setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
+                // Persist copy state a bit longer; user can manually clear
+                setTimeout(() => setCopied(false), 3000);
             } catch {}
         };
+
+        const linkedInShare = () => window.open(linkedInShareUrl, "_blank");
+        const facebookShare = () => window.open(facebookShareUrl, "_blank");
 
         const hasNativeShare = typeof navigator !== "undefined" && !!navigator.share;
         const copy = resolveCopy(getTheme(data.config.theme));
@@ -471,6 +479,7 @@ export default function WrappedPage() {
                     >
                         <p className="font-mono text-[11px] text-w-muted uppercase tracking-[0.25em]">Share your wrapped</p>
                         <div className="flex justify-center gap-2">
+                            {/* Native Share (where supported) */}
                             {hasNativeShare && (
                                 <button
                                     onClick={handleNativeShare}
@@ -481,6 +490,7 @@ export default function WrappedPage() {
                                     Share
                                 </button>
                             )}
+                            {/* Twitter */}
                             <button
                                 onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank")}
                                 onPointerDown={(e) => e.stopPropagation()}
@@ -489,6 +499,29 @@ export default function WrappedPage() {
                                 <Twitter className="w-4 h-4" />
                                 Twitter
                             </button>
+                            {/* LinkedIn */}
+                            <button
+                                onClick={linkedInShare}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                className="flex items-center gap-2 px-4 py-2.5 bg-transparent text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/10 transition-colors"
+                            >
+                                <svg className="w-4 h-4 fill-current text-w-fg" viewBox="0 0 24 24">
+                                    <path d="M20.447 6.388c-.796 1.19-1.851 2.043-3.118 2.655 2.196-.058 3.674-1.812 3.674-3.573 0-1.58-1.13-2.73-2.56-2.73-.189 0-.372.03-.553.053.949 1.19 1.927 2.53 3.33 4.339-1.77 1.208-3.82 2.138-6.342 2.138-4.69 0-6.417-3.314-6.417-7.225 0-1.214.143-2.316.428-3.324 1.276 1.165-.6 2.426-1.29 3.43-1.57-.125.023-.247.047-.37.071.646 3.136 2.16 5.008 3.54 6.555-1.29 2.177-2.813 3.707-4.487 4.397-.063.038-.127.077-.192.117.505 2.523 1.687 4.65 3.233 6.14 1.364-.02.041-.041.083-.062.126.663 2.918 2.315 5.76 2.98 8.137.059.042.118.085.179.128.292.208 1.48 2.428 3.185 4.3 3.42-.017.029-.033.059-.05.089-.697.994-1.51 1.123-2.382.066-.288.099-1.112.12-2.174.375 2.16 2.04 4.577 3.282 6.284-.014.039-.029.078-.043.118-.365.864-1.112 1.017-2.362.08-1.302.01-2.18-.267-3.27-.186-.67-.486-1.254-.896-1.777-1.557-1.472-3.635-1.525-4.797-.01-2.154.88-3.85 2.537-4.804 1.342-0.908 2.956-1.417 4.213-.982.696.228 1.444.327 2.175.066.077.133.155.21.233.318.598 1.525 2.72 3.998 5.18 4.36 1.414-.166 2.685-.322 3.918-.498.398-.054.775-.135 1.137-.23.925-.247 1.696-.736 2.185-1.37.62-.761 1.09-1.713 1.283-2.763.134-.732.09-1.666.046-2.371-.09-.14-.28-.26-.42-.38zm-3.472 8.163h-1.825c-1.165 0-1.968-.53-2.46-1.386 1.617 2.607 3.53 4.397 5.853 4.397 4.186 0 6.183-3.088 6.183-7.337 0-1.51-.273-2.627-.85-3.437zm-2.337.827c-.568 0-1.033-.18-1.436-.533 1.039 2.107 1.842 3.86 2.678 5.243.26 .402.532.773.763 1.213.011.062.022.123.034.185zM5.614 10.728c-.024 1.023-.103 1.963-.253 2.827 2.314 1.344 4.466 1.85 6.24 1.85 2.309 0 4.267-.91 5.883-2.416-.046.067-.093.134-.141.202 3.774 3.152 6.097 5.27 6.14 7.394-.012 1.16-.162 2.19-.458 3.086-1.505 4.69-4.28 6.084-6.757 1.064-1.815 1.697-3.83 1.697-6.013 0-2.26-.393-4.28-1.17-6.065-1.315.055-2.62.795-3.518 2.094-1.015-1.557-1.76-3.315-1.76-5.315 0-1.61.133-3.143.38-4.555z"/>
+                                </svg>
+                                LinkedIn
+                            </button>
+                            {/* Facebook */}
+                            <button
+                                onClick={facebookShare}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                className="flex items-center gap-2 px-4 py-2.5 bg-transparent text-w-fg text-sm font-medium rounded-[var(--w-radius)] hover:bg-w-fg/10 transition-colors"
+                            >
+                                <svg className="w-4 h-4 fill-current text-w-fg" viewBox="0 0 24 24">
+                                    <path d="M18 2h-3a7 7 0 0 0-7 7v1H7v1h3a5 5 0 0 1 5 5v1h1v1h3v-1a5 5 0 0 1 5-5v-1h1v1h3v-1H7v-1h1V7h3v1h1V7h3v1h1V7h3v1zm-2-4c2.21 0 4 1.79 4 4h-3.343c-.426-.325-.703-.789-1.018-1.295l2.082-2.082C9.909.7 8.453 0 6.78 0 3.998 0 2 1.79 2 4h.053c.517-.75 1.298-.818 2.057-.16 1.018.5 1.718 1.248 2.208 2.208l-.56 1.517zm4.968 13.018h-2.082c-.3-.78-.73-1.357-1.28-1.75L12 17.878l-1.618-.233c-.317-.047-.626-.07-1.02-.028 2.732 1.5 4.285 2.83 4.285 5.363 0 2.473-.917 3.86-2.282 4.337l1.398 1.398c.312.312.312.815.01 1.127-.968.94-2.373 1.363-3.79 1.125-1.418-.2-2.73-.653-3.827-1.28l1.517-.56c1.318 1.466 3.16 2.212 5.217 2.212 3.601 0 4.461-1.627 4.461-4.063 0-2.51-1.406-3.28-3.16-3.717l-.21.036zm3.875-9.568c-.658 0-1.275.17-1.834.483l2.082 2.082c.718.718.718 1.88 0 2.598-.717.719-1.88.719-2.598 0L7.16 5.05c-.718-.719-1.88-.719-2.598 0L2.526 8.62c-.718.719-.718 1.88 0 2.598l2.082 2.082c.659.658 1.275.983 1.834.484l2.082-2.082c.659-.658.983-1.275.483-1.834zm9.841 7.787c-.658 0-1.275.17-1.834.483l2.082 2.082c.718.718.718 1.88 0 2.598-.717.719-1.88.719-2.598 0L18.16 15.05c-.718-.719-1.88-.719-2.598 0L13.526 10.62c-.718.719-.718 1.88 0 2.598l2.082 2.082c.659.658 1.275.983 1.834.484l2.082-2.082c.659-.658.983-1.275.483-1.834z"/>
+                                </svg>
+                                Facebook
+                            </button>
+                            {/* Copy link */}
                             <button
                                 onClick={handleCopyLink}
                                 onPointerDown={(e) => e.stopPropagation()}
