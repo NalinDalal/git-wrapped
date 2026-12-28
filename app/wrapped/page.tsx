@@ -17,6 +17,12 @@ import ThemeCornerAccents from "@/components/ThemeCornerAccents";
 
 const SLIDE_DURATION = 5000;
 const WORLD_SLIDE_DURATION = 18000;
+
+// --- Slideshow viewport ---
+
+// Available content height after accounting for top progress bar and bottom music visualizer.
+// We use 100dvh with a 4rem buffer for the progress bar and bottom control area.
+const PROGRESS_BAR_HEIGHT = 4; // rem - accounts for .progress-bar and .bottom-controls
 const SWIPE_THRESHOLD = 50;
 type AudioTrack = {
     id: string;
@@ -537,7 +543,7 @@ export default function WrappedPage() {
                 <ThemeBackdrop seed={data.stats.username || "git-wrapped"} />
             </motion.div>
             <ThemeCornerAccents themeId={data.config.theme} />
-            <main className="relative z-10 w-full h-full overflow-hidden">
+            <main className="relative z-10 w-full min-h-screen">
 
                 {/* Upper-left ambient identity */}
                 <div className="absolute top-14 left-6 z-10 pointer-events-none hidden sm:block">
@@ -621,7 +627,7 @@ export default function WrappedPage() {
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={currentSlideIndex}
-                            className="w-full h-full"
+                            className="w-full min-h-screen overflow-y-auto"
                             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
                             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.15 }}
