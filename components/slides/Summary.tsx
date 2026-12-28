@@ -192,7 +192,7 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-w-muted mb-3">Activity review</p>
                             {(() => {
                                 const items = [
-                                    { label: "Commits", value: stats.totalCommits || 0 },
+                                    { label: "Commits", value: stats.contributionBreakdown?.commits ?? stats.totalCommits ?? 0 },
                                     { label: "Pull requests", value: stats.pullRequests?.opened || 0 },
                                     { label: "Code reviews", value: stats.pullRequests?.reviewed || 0 },
                                     { label: "Issues closed", value: stats.issuesClosed || 0 },

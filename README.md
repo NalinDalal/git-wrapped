@@ -18,10 +18,10 @@ Each slide is a self-contained, animated component:
 | Slide | What it shows |
 |---|---|
 | `intro` | Animated GitHub logo + username reveal |
-| `totalCommits` | Total contributions with animated counter |
+| `totalCommits` | Total contributions with animated counter, plus total commits and days of coding |
 | `commitRank` | Percentile ranking based on commit count |
 | `topLanguages` | Top 3 languages from your repos |
-| `mostActiveDay` | Day of the week you code most |
+| `mostActiveDay` | Most active weekday, plus the calendar date with the most contributions |
 | `mostActiveMonth` | Month with highest activity |
 | `longestStreak` | Longest consecutive-day streak |
 | `starsEarned` | Total stars across all repos |
@@ -35,7 +35,7 @@ Each slide is a self-contained, animated component:
 | `achievements` | Unlockable badges (Wildfire, Polyglot, Weekend Warrior, etc.) |
 | `summary` | Final recap card (card + receipt, downloadable PNG) |
 
-Commit-message, PR, and issue stats come from GitHub's search API using a sample of up to 100 public commits spread across the year's quarters (latest 25 per quarter) so the hour, word, and mood stats span the whole year. If search is unavailable or rate-limited, the affected slides show a graceful empty state instead of failing the whole wrapped. Successful responses are cached in memory for 10 minutes to keep search usage low.
+Commit-message, PR, and issue stats come from GitHub's search API using a sample of up to 100 public commits per quarter (up to 400 across the year) so the hour, word, and mood stats span the whole year. The UI shows the sample size on affected slides. If search is unavailable or rate-limited, the affected slides show a graceful empty state instead of failing the whole wrapped. Successful responses are cached in memory for 10 minutes to keep search usage low.
 
 ## Gamification
 
