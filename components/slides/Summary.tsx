@@ -149,6 +149,18 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                             </div>
 
                             <div className="p-4 bg-w-fg/5 rounded-[var(--w-radius)]">
+                                <p className="font-mono text-w-muted text-xs uppercase tracking-wider mb-2">Total Commits</p>
+                                <p className="text-xl font-bold text-w-fg tabular-nums">
+                                    {(stats.contributionBreakdown?.commits ?? 0).toLocaleString()}
+                                </p>
+                            </div>
+
+                            <div className="p-4 bg-w-fg/5 rounded-[var(--w-radius)]">
+                                <p className="font-mono text-w-muted text-xs uppercase tracking-wider mb-2">Days of Coding</p>
+                                <p className="text-xl font-bold text-w-fg tabular-nums">{(stats.daysOfCoding ?? 0).toLocaleString()}</p>
+                            </div>
+
+                            <div className="p-4 bg-w-fg/5 rounded-[var(--w-radius)]">
                                 <p className="font-mono text-w-muted text-xs uppercase tracking-wider mb-2">Top Lang</p>
                                 <p className="text-xl font-bold text-w-accent truncate">
                                     {stats.topLanguages?.[0] || "N/A"}
@@ -160,6 +172,18 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
                                 <Stamp delay={0.45} rotate={2} className="inline-block">
                                     <p className="text-xl font-bold text-w-fg tabular-nums">{stats.longestStreak} days</p>
                                 </Stamp>
+                            </div>
+
+                            <div className="col-span-2 p-4 bg-w-fg/5 rounded-[var(--w-radius)]">
+                                <p className="font-mono text-w-muted text-xs uppercase tracking-wider mb-2">Most Active Date</p>
+                                <p className="text-lg font-bold text-w-fg">
+                                    {stats.mostActiveDate
+                                        ? `${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${stats.mostActiveDate.date}T00:00:00Z`))}`
+                                        : "N/A"}
+                                </p>
+                                <p className="text-xs text-w-muted mt-1">
+                                    {stats.mostActiveDate ? `${stats.mostActiveDate.contributions} contributions` : "No activity yet"}
+                                </p>
                             </div>
                         </div>
 
@@ -230,16 +254,32 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
 
                         <div className="border-t-2 border-dashed border-w-paper-ink/20 py-4 space-y-2 text-sm uppercase">
                             <div className="flex justify-between items-center">
-                                <span>Total Commits</span>
+                                <span>Total Contributions</span>
                                 <Stamp delay={0.2} rotate={-2} className="inline-block">
                                     <span className="font-bold tabular-nums">{stats.totalCommits}</span>
                                 </Stamp>
+                            </div>
+                            <div className="flex justify-between">
+                                <span>Total Commits</span>
+                                <span className="font-bold tabular-nums">{(stats.contributionBreakdown?.commits ?? 0).toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span>Days of Coding</span>
+                                <span className="font-bold tabular-nums">{(stats.daysOfCoding ?? 0).toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span>Day Streak</span>
                                 <Stamp delay={0.45} rotate={2} className="inline-block">
                                     <span className="font-bold tabular-nums">{stats.longestStreak}</span>
                                 </Stamp>
+                            </div>
+                            <div className="flex justify-between">
+                                <span>Most Active Date</span>
+                                <span className="font-bold">
+                                    {stats.mostActiveDate
+                                        ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${stats.mostActiveDate.date}T00:00:00Z`))
+                                        : "N/A"}
+                                </span>
                             </div>
                             <div className="flex justify-between">
                                 <span>Active Month</span>

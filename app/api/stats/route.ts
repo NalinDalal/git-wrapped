@@ -23,7 +23,7 @@ const RATE_LIMIT_MAX = 10;
 // hammer the GitHub search API (which has a strict secondary rate limit).
 const STATS_CACHE_TTL = 10 * 60_000;
 const STATS_CACHE_MAX = 500;
-const STATS_VERSION = 4;
+const STATS_VERSION = 5;
 const statsCache = new Map<string, { data: GitHubStats; expires: number }>();
 
 function checkRateLimit(ip: string): boolean {
@@ -412,6 +412,20 @@ export async function GET(request: Request): Promise<NextResponse> {
       (sum, day) => sum + day.contributionCount,
       0,
     );
+    const daysOfCoding = contributionDays.filter((day) => day.contributionCount > 0).length;
+    const peakDate = contributionDays.reduce<ContributionDay | null>((best, day) => {
+      if (!best || day.contributionCount > best.contributionCount) return day;
+      return best;
+    }, null);
+    const mostActiveDate =
+      peakDate && peakDate.contributionCount > 0
+        ? {
+            date: peakDate.date,
+            contributions: peakDate.contributionCount,
+            weekday: WEEKDAY_NAMES[peakDate.weekday],
+          }
+        : null;
+
     const contributionBreakdown = {
       totalContributions: totalCommits,
       commits: userData.contributionsCollection.totalCommitContributions,
@@ -472,6 +486,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       totalCommits,
       totalContributions: totalCommits,
       contributionBreakdown,
+      daysOfCoding,
+      mostActiveDate,
       commitRank: rank.percentile,
       rankTitle: rank.title,
       rankIcon: rank.icon,

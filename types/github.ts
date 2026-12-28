@@ -151,6 +151,14 @@ export interface GitHubStats {
   /** Authoritative contribution total from GitHub contributionsCollection. */
   totalContributions?: number;
   contributionBreakdown?: ContributionBreakdown;
+  /** Number of days in the year with at least one contribution. */
+  daysOfCoding?: number;
+  /** Calendar date with the highest contribution count. */
+  mostActiveDate?: {
+    date: string;
+    contributions: number;
+    weekday: string;
+  } | null;
   commitRank: string;
   rankTitle: string;
   rankIcon: WrappedIconName;

@@ -8,6 +8,9 @@ import { useCopy } from "@/lib/useCopy";
 
 export default function TotalCommits({ stats }: { stats: GitHubStats }) {
     const copy = useCopy();
+    const commitCount = stats.contributionBreakdown?.commits ?? stats.totalCommits;
+    const daysOfCoding = stats.daysOfCoding ?? 0;
+
     return (
         <div className="w-full h-full flex flex-col justify-center items-center p-8 relative overflow-hidden">
             {/* Background image */}
@@ -59,6 +62,22 @@ export default function TotalCommits({ stats }: { stats: GitHubStats }) {
                 >
                     {copy.totalCommitsCaption}
                 </motion.p>
+
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 1.0 }}
+                    className="mt-10 grid grid-cols-2 gap-3 max-w-sm mx-auto text-left"
+                >
+                    <div className="rounded-[var(--w-radius)] border border-w-line bg-w-fg/5 px-4 py-3">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Total commits</p>
+                        <p className="mt-1 text-2xl font-semibold text-w-fg tabular-nums">{commitCount.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-[var(--w-radius)] border border-w-line bg-w-fg/5 px-4 py-3">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Days of coding</p>
+                        <p className="mt-1 text-2xl font-semibold text-w-fg tabular-nums">{daysOfCoding.toLocaleString()}</p>
+                    </div>
+                </motion.div>
             </div>
         </div>
     );

@@ -204,20 +204,22 @@ export default function Home() {
                                             </div>
                                             <div className="grid grid-cols-3 gap-3 pt-1">
                                                 <div>
+                                                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Commits</p>
+                                                    <p className="mt-1 text-lg font-semibold text-w-fg tabular-nums">{(stats.contributionBreakdown?.commits ?? 0).toLocaleString()}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Days coded</p>
+                                                    <p className="mt-1 text-lg font-semibold text-w-fg tabular-nums">{(stats.daysOfCoding ?? 0).toLocaleString()}</p>
+                                                </div>
+                                                <div>
                                                     <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Streak</p>
                                                     <p className="mt-1 text-lg font-semibold text-w-fg tabular-nums">{stats.longestStreak}d</p>
                                                 </div>
-                                                <div>
-                                                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Stars</p>
-                                                    <p className="mt-1 text-lg font-semibold text-w-fg tabular-nums">{stats.starsEarned}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-w-muted">Top lang</p>
-                                                    <p className="mt-1 text-lg font-semibold text-w-fg truncate">{stats.topLanguages[0] ?? "—"}</p>
-                                                </div>
                                             </div>
                                             <p className="text-sm text-w-muted">
-                                                Peak month: <span className="text-w-fg">{stats.mostActiveMonth.name}</span> · Most active: <span className="text-w-fg">{stats.mostActiveDay.name}</span>
+                                                Peak day: <span className="text-w-fg">{stats.mostActiveDate ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${stats.mostActiveDate.date}T00:00:00Z`)) : "N/A"}</span>
+                                                {stats.mostActiveDate ? <span className="text-w-muted"> ({stats.mostActiveDate.contributions})</span> : null}
+                                                {" · "}Top lang: <span className="text-w-fg">{stats.topLanguages[0] ?? "—"}</span>
                                             </p>
                                         </div>
 
