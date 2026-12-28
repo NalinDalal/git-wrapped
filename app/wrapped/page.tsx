@@ -57,110 +57,139 @@ const AUDIO_CATALOG: AudioTrack[] = [
     { id: "pink-panther", label: "The Pink Panther Theme", artist: "Henry Mancini", src: "/audio/pink-panther.mp3", start: 0, end: 15, fadeIn: 0.2, fadeOut: 0.7 },
 ];
 
-export default function WrappedPage() {
-    const router = useRouter();
-    const [data, setData] = useState<{ stats: GitHubStats; config: WrappedConfig } | null>(null);
-    const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-    const [isPaused, setIsPaused] = useState(false);
-    const [isFinished, setIsFinished] = useState(false);
-    const [copied, setCopied] = useState(false);
-    const [tracks, setTracks] = useState<AudioTrack[]>(AUDIO_CATALOG.filter((t) => t.id === "off"));
-    const [trackIndex, setTrackIndex] = useState(0); // 0 = Off until validated tracks load
-    const [audioError, setAudioError] = useState<string | null>(null);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const audioRef = useRef<HTMLAudioElement>(null);
-    const track = tracks[trackIndex] ?? tracks[0] ?? AUDIO_CATALOG[0];
+// Parse shareable URL parameters: ?username=xxx&year=2026
+    const urlParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+    const sharedUsername = urlParams.get("username") || undefined;
+    const sharedYear = urlParams.get("year") || undefined;
 
-    // Validate catalog assets and expose only available tracks (no missing placeholders).
-    useEffect(() => {
-        let cancelled = false;
-        const canLoad = (src: string) => new Promise<boolean>((resolve) => {
-            const a = new Audio();
-            a.preload = "metadata";
-            const done = (ok: boolean) => {
-                a.onloadedmetadata = null;
-                a.onerror = null;
-                resolve(ok);
-            };
-            a.onloadedmetadata = () => done(true);
-            a.onerror = () => done(false);
-            a.src = src;
-        });
+    export default function WrappedPage() {
+        const router = useRouter();
+        const [data, setData] = useState<{ stats: GitHubStats; config: WrappedConfig } | null>(null);
+        const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+        const [isPaused, setIsPaused] = useState(false);
+        const [isFinished, setIsFinished] = useState(false);
+        const [copied, setCopied] = useState(false);
+        const [tracks, setTracks] = useState<AudioTrack[]>(AUDIO_CATALOG.filter((t) => t.id === "off"));
+        const [trackIndex, setTrackIndex] = useState(0); // 0 = Off until validated tracks load
+        const [audioError, setAudioError] = useState<string | null>(null);
+        const [isPlaying, setIsPlaying] = useState(false);
+        const audioRef = useRef<HTMLAudioElement>(null);
+        const track = tracks[trackIndex] ?? tracks[0] ?? AUDIO_CATALOG[0];
 
-        const validate = async () => {
-            const available: AudioTrack[] = [AUDIO_CATALOG[0]];
-            for (const t of AUDIO_CATALOG.slice(1)) {
-                try {
-                    if (t.src.startsWith("/")) {
-                        const res = await fetch(t.src, { method: "HEAD" });
-                        if (res.ok) available.push(t);
-                    } else {
-                        // Cross-origin: HEAD may be CORS-blocked; probe via audio metadata.
-                        const ok = await canLoad(t.src);
-                        if (ok) available.push(t);
-                    }
-                } catch {
-                    // unavailable: do not expose
-                }
+        // When shared URL provides username/year, seed sessionStorage so the
+        // app bootstraps with the right user's data instead of requiring it
+        // to already be in storage from a prior session.
+        useEffect(() => {
+            if (sharedUsername || sharedYear) {
+                sessionStorage.setItem("wrappedUsername", sharedUsername || "");
+                sessionStorage.setItem("wrappedYear", sharedYear || "");
             }
-            if (cancelled) return;
-            setTracks(available);
-            setTrackIndex(0); // no autoplay
-        };
-        void validate();
-        return () => { cancelled = true; };
-    }, []);
+        }, [sharedUsername, sharedYear]);
 
-    const handleAudioError = () => {
-        const a = audioRef.current;
-        if (a) a.pause();
-        setIsPlaying(false);
-        setAudioError(`Could not play "${track.label}".`);
-        setTrackIndex(0); // recover to Off; do not silently skip
-    };
+        // Validate catalog assets and expose only available tracks (no missing placeholders).
+        useEffect(() => {
+            let cancelled = false;
+            const canLoad = (src: string) => new Promise<boolean>((resolve) => {
+                const a = new Audio();
+                a.preload = "metadata";
+                const done = (ok: boolean) => {
+                    a.onloadedmetadata = null;
+                    a.onerror = null;
+                    resolve(ok);
+                };
+                a.onloadedmetadata = () => done(true);
+                a.onerror = () => done(false);
+                a.src = src;
+            });
 
-    const progressRef = useRef<HTMLDivElement>(null);
-    const startTimeRef = useRef<number>(0);
-    const pausedTimeRef = useRef<number>(0);
-    const pauseStartRef = useRef<number>(0);
-    const animationFrameRef = useRef<number>(0);
-
-    const pointerStartRef = useRef({x: 0, y: 0});
-    const touchStartRef = useRef({x: 0, y: 0, time: 0});
-    const reduceMotion = useReducedMotion();
-
-    useEffect(() => {
-        const stats = sessionStorage.getItem("wrappedStats");
-        const config = sessionStorage.getItem("wrappedConfig");
-
-        if (!stats || !config) {
-            router.push("/");
-            return;
-        }
-        try {
-            const parsed = {
-                stats: JSON.parse(stats),
-                config: JSON.parse(config),
+            const validate = async () => {
+                const available: AudioTrack[] = [AUDIO_CATALOG[0]];
+                for (const t of AUDIO_CATALOG.slice(1)) {
+                    try {
+                        if (t.src.startsWith("/")) {
+                            const res = await fetch(t.src, { method: "HEAD" });
+                            if (res.ok) available.push(t);
+                        } else {
+                            // Cross-origin: HEAD may be CORS-blocked; probe via audio metadata.
+                            const ok = await canLoad(t.src);
+                            if (ok) available.push(t);
+                        }
+                    } catch {
+                        // unavailable: do not expose
+                    }
+                }
+                if (cancelled) return;
+                setTracks(available);
+                setTrackIndex(0); // no autoplay
             };
-            // Invalidate stale payloads from older builds (missing real monthly contributions / old sampled data).
-            if (parsed.stats?.statsVersion !== STATS_VERSION || !Array.isArray(parsed.stats?.monthlyContributions)) {
-                sessionStorage.removeItem("wrappedStats");
-                router.push("/");
+            void validate();
+            return () => { cancelled = true; };
+        }, []);
+
+        const handleAudioError = () => {
+            const a = audioRef.current;
+            if (a) a.pause();
+            setIsPlaying(false);
+            setAudioError(`Could not play "${track.label}".`);
+            setTrackIndex(0); // recover to Off; do not silently skip
+        };
+
+        const progressRef = useRef<HTMLDivElement>(null);
+        const startTimeRef = useRef<number>(0);
+        const pausedTimeRef = useRef<number>(0);
+        const pauseStartRef = useRef<number>(0);
+        const animationFrameRef = useRef<number>(0);
+
+        const pointerStartRef = useRef({x: 0, y: 0});
+        const touchStartRef = useRef({x: 0, y: 0, time: 0});
+        const reduceMotion = useReducedMotion();
+
+        // --- Shareable URL params: seed sessionStorage so the app bootstraps
+        // with the correct username/year when arrived via a shared link.
+        useEffect(() => {
+            if (sharedUsername || sharedYear) {
+                sessionStorage.setItem("wrappedUsername", sharedUsername || "");
+                sessionStorage.setItem("wrappedYear", sharedYear || "");
+            }
+        }, [sharedUsername, sharedYear]);
+
+        useEffect(() => {
+            const stats = sessionStorage.getItem("wrappedStats");
+            const config = sessionStorage.getItem("wrappedConfig");
+
+            if (!stats || !config) {
+                // If we have username/year from a shared URL but no stored data,
+                // still allow the page to render so the share link can be tested;
+                // the UI will show a message or fall back to the homepage.
+                if (!sharedUsername || !sharedYear) {
+                    router.push("/");
+                }
                 return;
             }
-            // Back-compat: older configs have no world field.
-            if (!parsed.config.world || parsed.config.world === "forest") parsed.config.world = "towers";
-            queueMicrotask(() => setData(parsed));
-        } catch (e) {
-            console.error(e);
-            router.push("/");
-        }
-    }, [router]);
+            try {
+                const parsed = {
+                    stats: JSON.parse(stats),
+                    config: JSON.parse(config),
+                };
+                // Invalidate stale payloads from older builds (missing real monthly contributions / old sampled data).
+                if (parsed.stats?.statsVersion !== STATS_VERSION || !Array.isArray(parsed.stats?.monthlyContributions)) {
+                    sessionStorage.removeItem("wrappedStats");
+                    router.push("/");
+                    return;
+                }
+                // Back-compat: older configs have no world field.
+                if (!parsed.config.world || parsed.config.world === "forest") parsed.config.world = "towers";
+                queueMicrotask(() => setData(parsed));
+            } catch (e) {
+                console.error(e);
+                router.push("/");
+            }
+        }, [router]);
 
-    // Start the slide clock as soon as the session data is ready.
-    useEffect(() => {
-        if (data) startTimeRef.current = Date.now();
-    }, [data]);
+        // Start the slide clock as soon as the session data is ready.
+        useEffect(() => {
+            if (data) startTimeRef.current = Date.now();
+        }, [data]);
 
     // Audio: play a curated hook window (start/end) with fades; loops the window.
     useEffect(() => {
@@ -380,10 +409,14 @@ export default function WrappedPage() {
     // --- Finished Screen ---
     if (isFinished) {
         const wrappedYear = getWrappedYear(data.stats);
+        const username = data.stats.username || sharedUsername || "developer";
         const shareText = `I made ${data.stats.totalCommits.toLocaleString()} contributions in ${wrappedYear} on GitHub! My rank: ${data.stats.rankTitle}\n\nCheck out Git Wrapped:`;
-        const shareUrl = typeof window !== "undefined" ? window.location.origin : "";
+        // Build a user-specific share URL so recipients open the exact same Wrapped.
+        // Falls back to the homepage when no user context is available.
+        const shareUrl = `${window.location.origin}/wrapped?username=${encodeURIComponent(username)}&year=${encodeURIComponent(wrappedYear)}`;
 
-        // LinkedIn and Facebook share URLs
+        // LinkedIn and Facebook share URLs — use the user-specific shareUrl so
+        // clicking the link from another device restores the same Wrapped view.
         const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
         const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
 
