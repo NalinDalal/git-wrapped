@@ -89,6 +89,20 @@ export interface Archetype {
   icon: WrappedIconName;
 }
 
+export interface RepoContributionNode {
+  contributions: {
+    totalCount: number;
+  };
+  repository: {
+    name: string;
+    owner: { login: string };
+    url: string;
+    stargazerCount: number;
+    createdAt: string;
+    primaryLanguage: { name: string } | null;
+  };
+}
+
 export interface GraphQLResponse {
   user: {
     contributionsCollection: {
@@ -98,6 +112,9 @@ export interface GraphQLResponse {
       totalIssueContributions: number;
       totalRepositoryContributions: number;
       restrictedContributionsCount: number;
+      commitContributionsByRepository?: RepoContributionNode[];
+      pullRequestContributionsByRepository?: RepoContributionNode[];
+      issueContributionsByRepository?: RepoContributionNode[];
       contributionCalendar: {
         totalContributions: number;
         weeks: Array<{
@@ -137,6 +154,26 @@ export interface ContributionBreakdown {
   reviews: number;
   repositories: number;
   restricted: number;
+}
+
+export interface RepoActivity {
+  name: string;
+  owner: string;
+  url: string;
+  commits: number;
+  pullRequests: number;
+  issues: number;
+  total: number;
+  language: string | null;
+  stars: number;
+  createdAt: string;
+  isNewThisYear: boolean;
+}
+
+export interface RepoYearStats {
+  totalActiveRepos: number;
+  newRepos: number;
+  maintainedRepos: number;
 }
 
 export interface GitHubStats {
@@ -182,4 +219,7 @@ export interface GitHubStats {
   yearOverYear?: YearOverYear;
   archetype?: Archetype;
   yearInOneLine?: string;
+  /** Top repositories by year-scoped contribution activity. */
+  topRepositories?: RepoActivity[];
+  repoStats?: RepoYearStats;
 }

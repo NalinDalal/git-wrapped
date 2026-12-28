@@ -17,6 +17,7 @@ import CommitTypes from "./slides/CommitTypes";
 import PullRequests from "./slides/PullRequests";
 import YearOverYear from "./slides/YearOverYear";
 import Archetype from "./slides/Archetype";
+import TopRepos from "./slides/TopRepos";
 import { WrappedSlide, type WrappedConfig } from "@/types/wrapped";
 import type { GitHubStats } from "@/types/github";
 
@@ -39,6 +40,8 @@ export default function SlideRenderer({ slide, stats, config, onNext }: SlideRen
             return <CommitRank {...common} />;
         case "topLanguages":
             return <TopLanguages {...common} />;
+        case "topRepos":
+            return <TopRepos {...common} />;
         case "mostActiveDay":
             return <MostActiveDay {...common} />;
         case "mostActiveMonth":

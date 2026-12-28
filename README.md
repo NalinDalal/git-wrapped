@@ -21,6 +21,7 @@ Each slide is a self-contained, animated component:
 | `totalCommits` | Total contributions with animated counter, plus total commits and days of coding |
 | `commitRank` | Contribution milestone badge based on your yearly total |
 | `topLanguages` | Top 3 languages from your repos |
+| `topRepos` | Top repositories by year-scoped activity (commits/PRs/issues), with new vs maintained summary |
 | `mostActiveDay` | Most active weekday, plus the calendar date with the most contributions |
 | `mostActiveMonth` | Month with highest activity |
 | `longestStreak` | Longest consecutive-day streak |

@@ -23,6 +23,7 @@ const ALL_SLIDES: { id: WrappedSlide; label: string }[] = [
     { id: "totalCommits", label: "Total Commits" },
     { id: "commitRank", label: "Rank" },
     { id: "topLanguages", label: "Top Languages" },
+    { id: "topRepos", label: "Top Repositories" },
     { id: "mostActiveDay", label: "Most Active Day" },
     { id: "mostActiveMonth", label: "Most Active Month" },
     { id: "longestStreak", label: "Best Streak" },

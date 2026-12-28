@@ -3,6 +3,7 @@ export type WrappedSlide =
     | "totalCommits"
     | "commitRank"
     | "topLanguages"
+    | "topRepos"
     | "mostActiveDay"
     | "mostActiveMonth"
     | "longestStreak"

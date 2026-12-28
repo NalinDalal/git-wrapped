@@ -286,6 +286,39 @@ export async function GET(request: Request): Promise<NextResponse> {
             totalIssueContributions
             totalRepositoryContributions
             restrictedContributionsCount
+            commitContributionsByRepository(maxRepositories: 100) {
+              contributions { totalCount }
+              repository {
+                name
+                owner { login }
+                url
+                stargazerCount
+                createdAt
+                primaryLanguage { name }
+              }
+            }
+            pullRequestContributionsByRepository(maxRepositories: 100) {
+              contributions { totalCount }
+              repository {
+                name
+                owner { login }
+                url
+                stargazerCount
+                createdAt
+                primaryLanguage { name }
+              }
+            }
+            issueContributionsByRepository(maxRepositories: 100) {
+              contributions { totalCount }
+              repository {
+                name
+                owner { login }
+                url
+                stargazerCount
+                createdAt
+                primaryLanguage { name }
+              }
+            }
             contributionCalendar {
               totalContributions
               weeks {
@@ -437,6 +470,48 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     const sortedWeeks = contributionDays.length / 7 || 1;
 
+    // Year-scoped repository activity (from contributionsCollection).
+    const repoMap = new Map<string, {
+      name: string; owner: string; url: string; commits: number; pullRequests: number; issues: number;
+      language: string | null; stars: number; createdAt: string;
+    }>();
+    const upsertRepo = (node: { contributions: { totalCount: number }; repository: { name: string; owner: { login: string }; url: string; stargazerCount: number; createdAt: string; primaryLanguage: { name: string } | null } }, field: "commits" | "pullRequests" | "issues") => {
+      const repo = node.repository;
+      const key = `${repo.owner.login}/${repo.name}`.toLowerCase();
+      const existing = repoMap.get(key) ?? {
+        name: repo.name,
+        owner: repo.owner.login,
+        url: repo.url,
+        commits: 0,
+        pullRequests: 0,
+        issues: 0,
+        language: repo.primaryLanguage?.name ?? null,
+        stars: repo.stargazerCount ?? 0,
+        createdAt: repo.createdAt,
+      };
+      existing[field] += node.contributions.totalCount;
+      if (!existing.language && repo.primaryLanguage?.name) existing.language = repo.primaryLanguage.name;
+      repoMap.set(key, existing);
+    };
+    for (const node of userData.contributionsCollection.commitContributionsByRepository ?? []) upsertRepo(node, "commits");
+    for (const node of userData.contributionsCollection.pullRequestContributionsByRepository ?? []) upsertRepo(node, "pullRequests");
+    for (const node of userData.contributionsCollection.issueContributionsByRepository ?? []) upsertRepo(node, "issues");
+
+    const topRepositories = [...repoMap.values()]
+      .map((repo) => ({
+        ...repo,
+        total: repo.commits + repo.pullRequests + repo.issues,
+        isNewThisYear: repo.createdAt.startsWith(`${year}-`),
+      }))
+      .sort((a, b) => b.total - a.total || b.commits - a.commits || a.name.localeCompare(b.name))
+      .slice(0, 5);
+
+    const repoStats = {
+      totalActiveRepos: repoMap.size,
+      newRepos: [...repoMap.values()].filter((r) => r.createdAt.startsWith(`${year}-`)).length,
+      maintainedRepos: [...repoMap.values()].filter((r) => !r.createdAt.startsWith(`${year}-`)).length,
+    };
+
     // Year-over-year comparison against the previous calendar year.
     let yearOverYear: YearOverYear | undefined;
     if (userData.previous) {
@@ -511,6 +586,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       pullRequests,
       issuesClosed: social?.issuesClosed,
       yearOverYear,
+      topRepositories,
+      repoStats,
     };
 
     const { archetype, yearInOneLine } = buildArchetypeAndLine(stats);
