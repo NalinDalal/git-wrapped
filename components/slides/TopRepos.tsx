@@ -54,12 +54,12 @@ export default function TopRepos({ stats }: { stats: GitHubStats }) {
                                             <span className="shrink-0 rounded-full bg-w-accent/15 text-w-accent px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">New {stats.year ?? ""}</span>
                                         )}
                                     </div>
-                                    <p className="font-mono text-[11px] text-w-muted mt-1.5 truncate lines-clamp-2" style={{ flex: "1 1 0px" }}>
+                                    <p className="font-mono text-[11px] text-w-muted mt-1.5 truncate line-clamp-2" style={{ flex: "1 1 0px" }}>
                                         {repo.owner}{repo.language ? ` · ${repo.language}` : ""} · ★ {repo.stars.toLocaleString()} lifetime
                                     </p>
                                 </div>
                             </div>
-                            <div className="text-right flex-0 md:flex-0 shrink-0 w-24">
+                            <div className="text-right flex-0 shrink-0 w-24">
                                 <p className="font-stat text-2xl text-w-fg tabular-nums leading-none">{repo.total}</p>
                                 <p className="font-mono text-[10px] uppercase tracking-wider text-w-muted mt-1">contribs</p>
                             </div>
