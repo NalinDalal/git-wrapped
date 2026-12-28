@@ -59,17 +59,10 @@ export default function TopRepos({ stats }: { stats: GitHubStats }) {
                             </div>
                         ))}
                         <div className="mt-3 md:mt-4 h-1.5 bg-w-fg/10 rounded-full overflow-hidden">
-                            <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${Math.max(4, (repo.total / maxTotal) * 100)}%` }}
-                                transition={{ delay: 0.2 + i * 0.06, duration: 0.5 }}
+                            <div
                                 className="h-1.5 bg-w-accent rounded-full"
+                                style={{ width: '100%' }}
                             />
-                        </div>
-                        <div className="mt-2 md:mt-3 flex flex-wrap gap-x-2 gap-y-1 font-mono text-[10px] text-w-muted uppercase tracking-wider w-full">
-                            <span>{repo.commits} commit contribs</span>
-                            <span>{repo.pullRequests} PR contribs</span>
-                            <span>{repo.issues} issue contribs</span>
                         </div>
                     </div>
                 )}

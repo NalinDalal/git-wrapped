@@ -43,12 +43,12 @@ export default function Summary({ stats }: { stats: GitHubStats }) {
     const theme = useTheme();
     const copy = useCopy();
 
-    const barcodeBars = useMemo(() =>
-        Array.from({ length: 20 }, (_, i) => ({
+    const barcodeBars = useMemo(() => {
+        return Array.from({ length: 20 }, (_, i) => ({
             width: i % 3 === 0 ? 4 : 2,
             opacity: i % 4 === 0 ? 0.5 : 1,
-        })),
-    );
+        }));
+    }, []);
 
     const handleDownload = useCallback(async () => {
         const node = mode === "card" ? cardRef.current : receiptRef.current;
