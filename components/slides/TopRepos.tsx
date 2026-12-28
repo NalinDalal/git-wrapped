@@ -29,14 +29,8 @@ export default function TopRepos({ stats }: { stats: GitHubStats }) {
                     </div>
                 ) : (
                     <div className="space-y-3 md:space-y-4 w-full">
-                        {repos.map((repo, i) => (
-                            <motion.div
-                                key={`${repo.owner}/${repo.name}`}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.1 + i * 0.06 }}
-                                className="rounded-[var(--w-radius)] border border-w-line bg-w-surface p-3 md:p-4 flex items-start gap-4 w-full"
-                            >
+                        {repos.length > 0 && repos.map((repo, i) => (
+                            <div className="rounded-[var(--w-radius)] border border-w-line bg-w-surface p-3 md:p-4 flex items-start gap-4 w-full">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
                                         <span className="font-mono text-[10px] text-w-muted">#{i + 1}</span>
@@ -58,12 +52,12 @@ export default function TopRepos({ stats }: { stats: GitHubStats }) {
                                         {repo.owner}{repo.language ? ` · ${repo.language}` : ""} · ★ {repo.stars.toLocaleString()} lifetime
                                     </p>
                                 </div>
+                                <div className="hidden md:block text-right w-24">
+                                    <p className="font-stat text-2xl text-w-fg tabular-nums leading-none">{repo.total}</p>
+                                    <p className="font-mono text-[10px] uppercase tracking-wider text-w-muted mt-1">contribs</p>
+                                </div>
                             </div>
-                            <div className="text-right flex-0 shrink-0 w-24">
-                                <p className="font-stat text-2xl text-w-fg tabular-nums leading-none">{repo.total}</p>
-                                <p className="font-mono text-[10px] uppercase tracking-wider text-w-muted mt-1">contribs</p>
-                            </div>
-                        </div>
+                        ))}
                         <div className="mt-3 md:mt-4 h-1.5 bg-w-fg/10 rounded-full overflow-hidden">
                             <motion.div
                                 initial={{ width: 0 }}
